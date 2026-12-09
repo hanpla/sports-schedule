@@ -1,13 +1,14 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-noto-sans-kr), "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Pretendard Variable", Pretendard, var(--font-noto-sans-kr), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
   --color-surface-subtle: var(--surface-subtle);
   --color-surface-muted: var(--surface-muted);
   --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -18,31 +19,42 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-live: var(--live);
   --color-live-foreground: var(--live-foreground);
+  --color-live-surface: var(--live-surface);
+  --color-live-border: var(--live-border);
   --color-favorite: var(--favorite);
+  --color-favorite-surface: var(--favorite-surface);
+  --color-favorite-border: var(--favorite-border);
   --color-football: var(--football);
   --color-lol: var(--lol);
+  --color-ring: var(--ring);
 }
 
 :root {
-  --background: #f6f7f9;
-  --foreground: #0f172a;
+  --background: #f5f5f3;
+  --foreground: #141413;
   --surface: #ffffff;
-  --surface-subtle: #f1f5f9;
-  --surface-muted: #f1f5f9;
-  --border: #e2e8f0;
-  --primary: #0f172a;
+  --surface-subtle: #f0f0ed;
+  --surface-muted: #e8e8e4;
+  --border: #e4e4df;
+  --border-subtle: #efefec;
+  --primary: #141413;
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #475569;
+  --secondary: #f0f0ed;
+  --secondary-foreground: #141413;
+  --muted: #f0f0ed;
+  --muted-foreground: #62625d;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --live: #dc2626;
+  --live: #be123c;
   --live-foreground: #ffffff;
+  --live-surface: #fff1f2;
+  --live-border: #fecdd3;
   --favorite: #d97706;
-  --football: #047857;
+  --favorite-surface: #fffbeb;
+  --favorite-border: #fde68a;
+  --football: #0f766e;
   --lol: #1d4ed8;
+  --ring: #141413;
 }
 
 @layer base {
@@ -58,6 +70,10 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  :target {
+    scroll-margin-top: 4.5rem;
   }
 }
 

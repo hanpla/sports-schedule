@@ -16,7 +16,7 @@ const notoSansKr = Noto_Sans_KR({
 const APP_NAV_ITEMS: readonly AppNavItem[] = [
   {
     href: "/",
-    label: "홈 (이번 주)",
+    label: "홈",
     shortLabel: "홈",
     icon: "home",
   },
@@ -28,7 +28,7 @@ const APP_NAV_ITEMS: readonly AppNavItem[] = [
   },
   {
     href: "/lol",
-    label: "리그 오브 레전드",
+    label: "LoL",
     shortLabel: "LoL",
     icon: "lol",
   },
@@ -47,6 +47,13 @@ type RootLayoutProps = {
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="ko" className={notoSansKr.variable}>
+      <head>
+        <link
+          rel="stylesheet"
+          crossOrigin="anonymous"
+          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+        />
+      </head>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <AppShell
           navItems={APP_NAV_ITEMS}
