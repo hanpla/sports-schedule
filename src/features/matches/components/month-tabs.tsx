@@ -67,7 +67,7 @@ export function MonthTabs({
   return (
     <nav aria-label="월별 일정 선택" className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-surface p-0.5">
+        <div className="inline-flex items-center gap-0.5 rounded-md border border-border bg-surface p-0.5">
           {canGoPrevYear ? (
             <Link
               href={buildLolMonthHref(
@@ -76,20 +76,20 @@ export function MonthTabs({
                 selectedLeague,
               )}
               aria-label={`${selectedYear - 1}년으로 이동`}
-              className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1"
+              className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
             >
               <ChevronLeft className="size-4" aria-hidden="true" />
             </Link>
           ) : (
             <span
               aria-disabled="true"
-              className="inline-flex size-8 cursor-not-allowed items-center justify-center rounded-md text-slate-300"
+              className="inline-flex size-7 cursor-not-allowed items-center justify-center rounded-md text-muted-foreground/40"
             >
               <ChevronLeft className="size-4" aria-hidden="true" />
             </span>
           )}
 
-          <span className="tabular-nums min-w-[4.5rem] px-2 text-center text-sm font-bold text-foreground">
+          <span className="min-w-[4.5rem] px-1.5 text-center text-sm font-bold text-foreground tabular-nums">
             {selectedYear}년
           </span>
 
@@ -101,37 +101,46 @@ export function MonthTabs({
                 selectedLeague,
               )}
               aria-label={`${selectedYear + 1}년으로 이동`}
-              className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1"
+              className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
             >
               <ChevronRight className="size-4" aria-hidden="true" />
             </Link>
           ) : (
             <span
               aria-disabled="true"
-              className="inline-flex size-8 cursor-not-allowed items-center justify-center rounded-md text-slate-300"
+              className="inline-flex size-7 cursor-not-allowed items-center justify-center rounded-md text-muted-foreground/40"
             >
               <ChevronRight className="size-4" aria-hidden="true" />
             </span>
           )}
         </div>
 
-        {!isViewingCurrentMonth ? (
+        {isViewingCurrentMonth ? (
+          <button
+            type="button"
+            disabled
+            aria-label="현재 이번 달 선택됨"
+            className="inline-flex h-7 items-center rounded-md border border-border bg-surface-subtle px-2.5 text-xs font-medium text-muted-foreground opacity-60"
+          >
+            이번 달
+          </button>
+        ) : (
           <Link
             href={buildLolMonthHref(
               currentKstYear,
               currentKstMonth,
               selectedLeague,
             )}
-            className="inline-flex h-8 items-center rounded-lg border border-border bg-surface px-3 text-xs font-semibold text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1"
+            className="inline-flex h-7 items-center rounded-md border border-border bg-surface px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
           >
             이번 달
           </Link>
-        ) : null}
+        )}
       </div>
 
       <div
         ref={scrollContainerRef}
-        className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-lg border border-border bg-surface-subtle p-1"
+        className="no-scrollbar flex items-center gap-1 overflow-x-auto border-t border-border-subtle pt-2.5"
       >
         {MONTH_NUMBERS.map((month) => {
           const isSelected = month === selectedMonth;
@@ -145,10 +154,10 @@ export function MonthTabs({
               href={buildLolMonthHref(selectedYear, month, selectedLeague)}
               aria-current={isSelected ? "page" : undefined}
               className={cn(
-                "tabular-nums relative inline-flex shrink-0 items-center justify-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1 sm:flex-1 sm:px-2",
+                "tabular-nums relative inline-flex shrink-0 items-center justify-center gap-1 rounded-md px-2.5 py-1.5 text-xs whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:flex-1 sm:px-1.5",
                 isSelected
-                  ? "bg-foreground font-semibold text-white shadow-xs"
-                  : "text-muted-foreground hover:bg-surface hover:text-foreground",
+                  ? "bg-primary font-semibold text-primary-foreground"
+                  : "font-medium text-muted-foreground hover:bg-surface-subtle hover:text-foreground",
               )}
             >
               <span>{month}월</span>

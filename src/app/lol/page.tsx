@@ -176,25 +176,8 @@ async function LolMonthContent({
 
 export default function LolPage({ searchParams }: LolPageProps) {
   return (
-    <div className="space-y-5">
-      <header className="space-y-1">
-        <div className="flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="inline-block h-4 w-1 rounded-full bg-lol"
-          />
-          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            League of Legends · KST
-          </p>
-        </div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          리그 오브 레전드 일정
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          LCK · MSI · EWC · 롤드컵 월별 경기 일정과 스코어를 한국 시간(KST)
-          기준으로 확인하세요.
-        </p>
-      </header>
+    <div>
+      <h1 className="sr-only">리그 오브 레전드 일정</h1>
 
       <Suspense fallback={<LolMonthSkeleton />}>
         <LolMonthContent searchParams={searchParams} />

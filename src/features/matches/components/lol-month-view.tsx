@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { EmptyState } from "@/components/common/empty-state";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatKoreanDateLabel, formatKstUpdatedTime } from "@/lib/date";
+import { formatKoreanDateLabel } from "@/lib/date";
 import { LEAGUE_BY_CODE } from "../constants";
 import { useLivePolling } from "../hooks/use-live-polling";
 import { useScrollToToday } from "../hooks/use-scroll-to-today";
@@ -15,8 +14,9 @@ import type {
   NearestMatchHint,
 } from "../types";
 import { getLatestUpdatedAtIso, groupMatchesByDate } from "../utils";
+import { FreshnessIndicator } from "./freshness-indicator";
 import { LolLeagueTabs } from "./lol-league-tabs";
-import { MatchCard } from "./match-card";
+import { MatchRow } from "./match-row";
 import { MonthTabs } from "./month-tabs";
 
 export type LolMonthViewProps = {
@@ -90,7 +90,7 @@ export function LolMonthView({
   selectedLeague,
   nearestMatchHint,
 }: LolMonthViewProps) {
-  const { matches, lastPolledAtIso, isPolling } =
+  const { matches, lastPolledAtIso, isPolling, hasActiveLiveTracking } =
     useLivePolling(initialMatches);
 
   const dateGroups = useMemo(() => groupMatchesByDate(matches), [matches]);
@@ -115,9 +115,6 @@ export function LolMonthView({
   );
 
   const lastUpdatedIso = lastPolledAtIso ?? getLatestUpdatedAtIso(matches);
-  const lastUpdatedLabel = lastUpdatedIso
-    ? formatKstUpdatedTime(lastUpdatedIso)
-    : null;
 
   const leagueSummaryLabel =
     selectedLeague === "all" ? "전체 리그" : LEAGUE_BY_CODE[selectedLeague].name;
@@ -129,20 +126,22 @@ export function LolMonthView({
   );
 
   return (
-    <div className="space-y-5">
-      {/* 2-tier Pill controls */}
+    <div className="space-y-4">
+      {/* 2-tier controls */}
       <section
         aria-label="기간 및 리그 필터"
-        className="space-y-3 rounded-xl border border-border bg-surface p-3.5 sm:p-4"
+        className="rounded-lg border border-border bg-surface"
       >
-        <MonthTabs
-          selectedYear={selectedYear}
-          selectedMonth={selectedMonth}
-          currentKstYear={currentKstYear}
-          currentKstMonth={currentKstMonth}
-          selectedLeague={selectedLeague}
-        />
-        <div className="border-t border-border/70 pt-2.5">
+        <div className="p-3 sm:p-3.5">
+          <MonthTabs
+            selectedYear={selectedYear}
+            selectedMonth={selectedMonth}
+            currentKstYear={currentKstYear}
+            currentKstMonth={currentKstMonth}
+            selectedLeague={selectedLeague}
+          />
+        </div>
+        <div className="border-t border-border-subtle px-3 py-2 sm:px-3.5">
           <LolLeagueTabs
             selectedYear={selectedYear}
             selectedMonth={selectedMonth}
@@ -152,44 +151,38 @@ export function LolMonthView({
       </section>
 
       {/* Month summary bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="tabular-nums text-sm font-semibold text-foreground">
-            {selectedYear}년 {selectedMonth}월 · {leagueSummaryLabel} · 총{" "}
-            {matches.length}경기
-          </p>
+          <h2 className="tabular-nums text-sm font-bold tracking-tight text-foreground sm:text-base">
+            {selectedYear}년 {selectedMonth}월
+          </h2>
+          <span className="tabular-nums text-xs font-medium text-muted-foreground">
+            {leagueSummaryLabel} · {matches.length}경기
+          </span>
           {liveCount > 0 ? (
-            <Badge variant="live" className="gap-1.5">
-              <span
-                className="size-1.5 animate-pulse rounded-full bg-live motion-reduce:animate-none"
-                aria-hidden="true"
-              />
-              <span className="tabular-nums">LIVE {liveCount}</span>
-            </Badge>
+            <span className="inline-flex items-center gap-1 rounded border border-live-border bg-live-surface px-1.5 py-0.5 text-[11px] font-semibold text-live tabular-nums">
+              LIVE {liveCount}
+            </span>
           ) : null}
         </div>
 
-        {lastUpdatedLabel ? (
-          <p className="tabular-nums flex items-center gap-1.5 text-xs text-muted-foreground">
-            {isPolling ? (
-              <span
-                className="size-1.5 animate-pulse rounded-full bg-lol motion-reduce:animate-none"
-                aria-hidden="true"
-              />
-            ) : null}
-            <span>최종 갱신 {lastUpdatedLabel}</span>
-          </p>
+        {matches.length > 0 ? (
+          <FreshnessIndicator
+            latestUpdatedAtIso={lastUpdatedIso}
+            isPolling={isPolling}
+            hasActiveLiveTracking={hasActiveLiveTracking}
+          />
         ) : null}
       </div>
 
       {/* Match list or empty state */}
       {matches.length === 0 ? (
         <EmptyState
-          title="선택한 기간에 예정된 경기가 없습니다."
+          title="선택한 기간에 경기가 없습니다"
           description={
             selectedLeague === "all"
-              ? "다른 월을 선택하거나 가까운 일정으로 바로 이동해 보세요."
-              : `${LEAGUE_BY_CODE[selectedLeague].name} 리그의 해당 월 경기가 없습니다.`
+              ? "다른 월을 선택하거나 가까운 일정으로 이동하세요."
+              : `${LEAGUE_BY_CODE[selectedLeague].name} 경기가 없습니다.`
           }
           actionLabel={hintTarget?.actionLabel}
           actionHref={hintTarget?.actionHref}
@@ -206,7 +199,7 @@ export function LolMonthView({
           }
         />
       ) : (
-        <div ref={containerRef} className="space-y-6">
+        <div ref={containerRef} className="space-y-3">
           {dateGroups.map((group) => {
             const isToday = group.date === todayKst;
 
@@ -215,33 +208,31 @@ export function LolMonthView({
                 key={group.date}
                 data-match-date={group.date}
                 aria-label={`${formatKoreanDateLabel(group.date)} 경기`}
-                className="scroll-mt-28 lg:scroll-mt-6"
+                className="scroll-mt-20 overflow-hidden rounded-lg border border-border bg-surface"
               >
-                <div className="mb-2.5 flex items-center justify-between border-b border-border pb-1.5">
+                <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-surface-subtle/60 px-3.5 py-2 sm:px-4">
                   <div className="flex items-center gap-2">
-                    <h2 className="tabular-nums text-sm font-bold tracking-tight text-foreground">
+                    <h3 className="tabular-nums text-xs font-semibold tracking-tight text-foreground">
                       {formatKoreanDateLabel(group.date)}
-                    </h2>
+                    </h3>
                     {isToday ? (
-                      <Badge
-                        variant="default"
-                        className="border-transparent bg-lol px-1.5 py-0 text-[11px] font-semibold text-white"
-                      >
+                      <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
                         오늘
-                      </Badge>
+                      </span>
                     ) : null}
                   </div>
-                  <span className="tabular-nums text-xs font-medium text-muted-foreground">
+                  <span className="tabular-nums text-[11px] text-muted-foreground">
                     {group.matches.length}경기
                   </span>
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="divide-y divide-border-subtle">
                   {group.matches.map((match) => (
-                    <MatchCard
+                    <MatchRow
                       key={match.id}
                       match={match}
                       shouldShowDate={false}
+                      shouldShowLeague={selectedLeague === "all"}
                     />
                   ))}
                 </div>

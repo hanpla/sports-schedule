@@ -29,7 +29,7 @@ const getFilterLabel = (value: LeagueFilterValue): string => {
   return LEAGUE_BY_CODE[value].name;
 };
 
-/** Bottom-tier LoL league filter pills with active highlight and favorite indicator. */
+/** Bottom-tier LoL league filter tabs with active highlight and favorite indicator. */
 export function LolLeagueTabs({
   selectedYear,
   selectedMonth,
@@ -40,7 +40,7 @@ export function LolLeagueTabs({
   return (
     <nav
       aria-label="LoL 리그 필터"
-      className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
+      className="no-scrollbar flex items-center gap-1 overflow-x-auto"
     >
       {LOL_LEAGUE_FILTER_ORDER.map((leagueOption) => {
         const isSelected = leagueOption === selectedLeague;
@@ -56,10 +56,10 @@ export function LolLeagueTabs({
             href={`/lol?year=${selectedYear}&month=${selectedMonth}&league=${leagueOption}`}
             aria-current={isSelected ? "page" : undefined}
             className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1",
+              "inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
               isSelected
-                ? "border-foreground bg-foreground font-semibold text-white"
-                : "border-border bg-surface text-muted-foreground hover:bg-surface-subtle hover:text-foreground",
+                ? "border-primary bg-primary font-semibold text-primary-foreground"
+                : "border-transparent bg-transparent font-medium text-muted-foreground hover:bg-surface-subtle hover:text-foreground",
             )}
           >
             <span>{label}</span>
