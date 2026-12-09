@@ -23,12 +23,13 @@ type FavoriteToggleTarget =
 
 export type FavoriteToggleButtonProps = FavoriteToggleTarget & {
   size?: "sm" | "md";
+  shouldRevealOnGroupHover?: boolean;
   className?: string;
 };
 
 /** Compact accessible star button for toggling a league or team favorite. */
 export function FavoriteToggleButton(props: FavoriteToggleButtonProps) {
-  const { size = "sm", className } = props;
+  const { size = "sm", shouldRevealOnGroupHover = false, className } = props;
   const { isHydrated, isLeagueFavorite, isTeamFavorite, toggleLeague, toggleTeam } =
     useFavorites();
 
@@ -64,11 +65,14 @@ export function FavoriteToggleButton(props: FavoriteToggleButtonProps) {
       title={ariaLabel}
       onClick={handleClick}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1",
-        size === "sm" ? "size-7" : "size-8",
+        "inline-flex shrink-0 items-center justify-center rounded-md transition-[color,background-color,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+        size === "sm" ? "size-7 sm:size-6" : "size-8",
         isActive
-          ? "text-favorite hover:bg-amber-50"
-          : "text-slate-500 hover:bg-surface-subtle hover:text-slate-700",
+          ? "opacity-100 text-favorite hover:bg-favorite-surface"
+          : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground",
+        shouldRevealOnGroupHover &&
+          !isActive &&
+          "opacity-75 sm:opacity-0 sm:group-hover/match:opacity-100 sm:group-focus-within/match:opacity-100 focus-visible:opacity-100",
         className,
       )}
     >

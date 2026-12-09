@@ -1,4 +1,4 @@
-import type { Sport } from "@/lib/db/schema";
+import type { LeagueCode, Sport } from "@/lib/db/schema";
 import { LEAGUES_BY_SPORT } from "./constants";
 import type {
   LeagueFilterValue,
@@ -96,6 +96,38 @@ export const groupMatchesByDate = (
     date,
     matches: dateMatches,
   }));
+};
+
+export type LeagueMatchGroup = {
+  leagueCode: LeagueCode;
+  leagueName: string;
+  leagueLogoUrl: string | null;
+  matches: MatchCardItem[];
+};
+
+/**
+ * Groups matches by `leagueCode` while preserving order of first appearance.
+ */
+export const groupMatchesByLeague = (
+  matches: MatchCardItem[],
+): LeagueMatchGroup[] => {
+  const grouped = new Map<LeagueCode, LeagueMatchGroup>();
+
+  for (const match of matches) {
+    const existing = grouped.get(match.leagueCode);
+    if (existing) {
+      existing.matches.push(match);
+    } else {
+      grouped.set(match.leagueCode, {
+        leagueCode: match.leagueCode,
+        leagueName: match.leagueName,
+        leagueLogoUrl: match.leagueLogoUrl,
+        matches: [match],
+      });
+    }
+  }
+
+  return Array.from(grouped.values());
 };
 
 /**

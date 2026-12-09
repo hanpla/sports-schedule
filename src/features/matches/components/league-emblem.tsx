@@ -46,8 +46,8 @@ export function LeagueEmblem({
         className={cn(
           "inline-flex shrink-0 select-none items-center justify-center rounded px-1 text-[10px] font-bold leading-none tracking-tight",
           isEwc
-            ? "border border-blue-200 bg-blue-50 text-blue-700"
-            : "border border-border bg-surface-subtle text-slate-700",
+            ? "border border-border bg-surface-subtle text-lol"
+            : "border border-border bg-surface-subtle text-foreground",
           className,
         )}
       >

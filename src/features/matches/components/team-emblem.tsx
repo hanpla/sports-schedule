@@ -34,7 +34,7 @@ export function TeamEmblem({
         aria-hidden="true"
         style={{ width: size, height: size }}
         className={cn(
-          "inline-flex shrink-0 select-none items-center justify-center rounded-full border border-border bg-surface-subtle text-[10px] font-semibold tracking-tight text-slate-700",
+          "inline-flex shrink-0 select-none items-center justify-center rounded-full border border-border bg-surface-subtle text-[10px] font-semibold tracking-tight text-foreground",
           className,
         )}
       >
