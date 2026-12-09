@@ -14,24 +14,9 @@ const notoSansKr = Noto_Sans_KR({
 });
 
 const APP_NAV_ITEMS: readonly AppNavItem[] = [
-  {
-    href: "/",
-    label: "홈",
-    shortLabel: "홈",
-    icon: "home",
-  },
-  {
-    href: "/football",
-    label: "해외축구",
-    shortLabel: "해외축구",
-    icon: "football",
-  },
-  {
-    href: "/lol",
-    label: "LoL",
-    shortLabel: "LoL",
-    icon: "lol",
-  },
+  { href: "/", label: "홈" },
+  { href: "/football", label: "해외축구" },
+  { href: "/lol", label: "LoL" },
 ];
 
 export const metadata: Metadata = {
@@ -57,8 +42,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <AppShell
           navItems={APP_NAV_ITEMS}
-          sidebarFooter={<FavoritesManagerSheet triggerVariant="sidebar" />}
-          mobileActions={<FavoritesManagerSheet triggerVariant="mobile" />}
+          headerActions={<FavoritesManagerSheet />}
         >
           {children}
         </AppShell>

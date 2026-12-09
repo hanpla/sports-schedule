@@ -37,7 +37,7 @@ export function SheetOverlay({
     <DialogPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        "sheet-overlay fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-[1px]",
+        "sheet-overlay fixed inset-0 z-50 bg-foreground/35 backdrop-blur-[1px]",
         className,
       )}
       {...props}
@@ -71,7 +71,7 @@ export function SheetContent({
         {children}
         <DialogPrimitive.Close
           aria-label="닫기"
-          className="absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
+          className="absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <X className="size-4" aria-hidden="true" />
           <span className="sr-only">닫기</span>
@@ -85,7 +85,7 @@ export function SheetHeader({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-header"
-      className={cn("flex flex-col gap-1.5 border-b border-border px-6 py-5", className)}
+      className={cn("flex flex-col gap-1 border-b border-border px-5 py-4", className)}
       {...props}
     />
   );
@@ -95,7 +95,7 @@ export function SheetFooter({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-footer"
-      className={cn("mt-auto flex flex-col gap-2 border-t border-border px-6 py-4", className)}
+      className={cn("mt-auto flex flex-col gap-2 border-t border-border px-5 py-3.5", className)}
       {...props}
     />
   );

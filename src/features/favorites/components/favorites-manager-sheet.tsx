@@ -26,14 +26,8 @@ import {
   parseTeamKey,
 } from "../utils";
 
-export type FavoritesManagerSheetProps = {
-  triggerVariant?: "sidebar" | "mobile";
-};
-
-/** Sheet dialog for managing favorited leagues and teams stored in localStorage. */
-export function FavoritesManagerSheet({
-  triggerVariant = "sidebar",
-}: FavoritesManagerSheetProps) {
+/** Sheet dialog for managing favorited leagues and teams. */
+export function FavoritesManagerSheet() {
   const {
     favorites,
     teamLabels,
@@ -54,83 +48,43 @@ export function FavoritesManagerSheet({
   return (
     <Sheet>
       <SheetTrigger asChild>
-        {triggerVariant === "mobile" ? (
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 gap-1.5 border-border bg-surface px-2.5 text-xs font-medium text-foreground"
-            aria-label={`내 즐겨찾기 관리 (${displayCount}개)`}
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 gap-1.5 px-2.5 text-xs font-medium"
+          aria-label={`즐겨찾기 관리 (${displayCount}개)`}
+        >
+          <Star
+            className={cn(
+              "size-3.5",
+              displayCount > 0 ? "text-favorite" : "text-muted-foreground",
+            )}
+            fill={displayCount > 0 ? "currentColor" : "none"}
+            aria-hidden="true"
+          />
+          <span className="hidden sm:inline">즐겨찾기</span>
+          <span
+            className={cn(
+              "rounded bg-surface-subtle px-1.5 py-0.5 text-[11px] font-semibold tabular-nums",
+              displayCount > 0 ? "text-foreground" : "text-muted-foreground",
+            )}
           >
-            <Star
-              className={cn(
-                "size-3.5",
-                displayCount > 0 ? "text-favorite" : "text-slate-400",
-              )}
-              fill={displayCount > 0 ? "currentColor" : "none"}
-              aria-hidden="true"
-            />
-            <span>즐겨찾기</span>
-            <Badge
-              variant="secondary"
-              className={cn(
-                "min-w-[1.375rem] justify-center px-1.5 py-0 text-[11px] tabular-nums",
-                displayCount > 0
-                  ? "border-amber-200 bg-amber-50 text-amber-800"
-                  : "border-border bg-surface-subtle text-muted-foreground",
-              )}
-            >
-              {displayCount}
-            </Badge>
-          </Button>
-        ) : (
-          <Button
-            variant="outline"
-            className="h-10 w-full justify-between border-border bg-surface px-3 text-sm font-medium text-foreground hover:bg-surface-subtle"
-            aria-label={`내 즐겨찾기 관리 (${displayCount}개)`}
-          >
-            <span className="flex items-center gap-2">
-              <Star
-                className={cn(
-                  "size-4",
-                  displayCount > 0 ? "text-favorite" : "text-slate-400",
-                )}
-                fill={displayCount > 0 ? "currentColor" : "none"}
-                aria-hidden="true"
-              />
-              <span>내 즐겨찾기 관리</span>
-            </span>
-            <Badge
-              variant="secondary"
-              className={cn(
-                "min-w-[1.5rem] justify-center px-1.5 py-0.5 text-xs tabular-nums",
-                displayCount > 0
-                  ? "border-amber-200 bg-amber-50 text-amber-800"
-                  : "border-border bg-surface-subtle text-muted-foreground",
-              )}
-            >
-              {displayCount}
-            </Badge>
-          </Button>
-        )}
+            {displayCount}
+          </span>
+        </Button>
       </SheetTrigger>
 
       <SheetContent side="right" className="w-full max-w-md">
         <SheetHeader>
-          <SheetTitle className="flex items-center gap-2 text-base font-bold text-foreground">
-            <Star
-              className="size-4 text-favorite"
-              fill="currentColor"
-              aria-hidden="true"
-            />
-            <span>내 즐겨찾기 관리</span>
+          <SheetTitle className="text-base font-bold text-foreground">
+            즐겨찾기
           </SheetTitle>
           <SheetDescription className="text-xs leading-relaxed text-muted-foreground">
-            즐겨찾기한 리그와 팀의 경기를 홈 화면과 일정 목록에서 빠르게 모아볼 수
-            있습니다.
+            관심 리그와 팀 경기를 홈에서 빠르게 모아볼 수 있습니다.
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
           <section aria-labelledby={leaguesHeadingId} className="space-y-3">
             <div className="flex items-center justify-between">
               <h3
@@ -151,18 +105,9 @@ export function FavoritesManagerSheet({
 
                 return (
                   <div key={sport} className="space-y-2">
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={cn(
-                          "size-2 rounded-full",
-                          sport === "football" ? "bg-football" : "bg-lol",
-                        )}
-                        aria-hidden="true"
-                      />
-                      <span className="text-xs font-semibold text-muted-foreground">
-                        {sportMeta.label}
-                      </span>
-                    </div>
+                    <span className="block text-xs font-semibold text-muted-foreground">
+                      {sportMeta.label}
+                    </span>
 
                     <div className="grid grid-cols-2 gap-2">
                       {leagues.map((league) => {
@@ -176,9 +121,9 @@ export function FavoritesManagerSheet({
                             aria-pressed={isSelected}
                             onClick={() => toggleLeague(league.code)}
                             className={cn(
-                              "flex items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1",
+                              "flex items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
                               isSelected
-                                ? "border-amber-300 bg-amber-50/70 font-semibold text-foreground"
+                                ? "border-favorite-border bg-favorite-surface font-semibold text-foreground"
                                 : "border-border bg-surface font-medium text-muted-foreground hover:bg-surface-subtle hover:text-foreground",
                             )}
                           >
@@ -186,7 +131,9 @@ export function FavoritesManagerSheet({
                             <Star
                               className={cn(
                                 "size-3.5 shrink-0",
-                                isSelected ? "text-favorite" : "text-slate-300",
+                                isSelected
+                                  ? "text-favorite"
+                                  : "text-muted-foreground/45",
                               )}
                               fill={isSelected ? "currentColor" : "none"}
                               aria-hidden="true"
@@ -215,9 +162,9 @@ export function FavoritesManagerSheet({
             </div>
 
             {savedTeamKeys.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border bg-surface-subtle/60 px-4 py-5 text-center">
+              <div className="rounded-lg border border-border bg-surface-subtle/50 px-4 py-5 text-center">
                 <Star
-                  className="mx-auto size-5 text-slate-400"
+                  className="mx-auto size-5 text-muted-foreground/45"
                   aria-hidden="true"
                 />
                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
@@ -250,13 +197,11 @@ export function FavoritesManagerSheet({
                     >
                       <div className="flex min-w-0 items-center gap-2">
                         <Badge
-                          variant="outline"
+                          variant="secondary"
                           className={cn(
                             "shrink-0 px-1.5 py-0 text-[11px] font-semibold",
-                            sport === "football" &&
-                              "border-emerald-200 bg-emerald-50/70 text-football",
-                            sport === "lol" &&
-                              "border-blue-200 bg-blue-50/70 text-lol",
+                            sport === "football" && "text-football",
+                            sport === "lol" && "text-lol",
                           )}
                         >
                           {sportLabel}
@@ -286,7 +231,7 @@ export function FavoritesManagerSheet({
         <SheetFooter className="bg-surface-subtle/50">
           <div className="flex items-center justify-between gap-3">
             <p className="text-[11px] leading-snug text-muted-foreground">
-              즐겨찾기 정보는 현재 브라우저(localStorage)에만 저장됩니다.
+              이 기기의 브라우저에만 저장됩니다.
             </p>
             <Button
               variant="outline"

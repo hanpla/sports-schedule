@@ -1,31 +1,30 @@
 import type { ReactNode } from "react";
-import { DesktopLnb } from "./desktop-lnb";
-import { MobileCategoryTabs } from "./mobile-category-tabs";
 import type { AppNavItem } from "./nav-types";
+import { TopNavHeader } from "./top-nav-header";
 
 export type AppShellProps = {
   navItems: readonly AppNavItem[];
-  sidebarFooter?: ReactNode;
-  mobileActions?: ReactNode;
+  headerActions?: ReactNode;
   children: ReactNode;
 };
 
-/** Responsive scoreboard shell combining desktop LNB, mobile tabs, and main container. */
+/** Responsive scoreboard shell combining unified top header, main container, and KST footer. */
 export function AppShell({
   navItems,
-  sidebarFooter,
-  mobileActions,
+  headerActions,
   children,
 }: AppShellProps) {
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <DesktopLnb navItems={navItems} sidebarFooter={sidebarFooter} />
-      <MobileCategoryTabs navItems={navItems} mobileActions={mobileActions} />
-      <main className="lg:pl-60">
-        <div className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <TopNavHeader navItems={navItems} actions={headerActions} />
+      <main className="flex-1">
+        <div className="mx-auto w-full max-w-4xl px-4 py-5 sm:px-6 sm:py-6">
           {children}
         </div>
       </main>
+      <footer className="mx-auto w-full max-w-4xl border-t border-border-subtle px-4 py-5 text-[11px] text-muted-foreground sm:px-6">
+        모든 경기 시간은 한국 시간(KST) 기준입니다.
+      </footer>
     </div>
   );
 }
