@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Noto_Sans_KR } from "next/font/google";
+import type { AppNavItem } from "@/components/layout/nav-types";
+import { AppShell } from "@/components/layout/app-shell";
+import { FavoritesManagerSheet } from "@/features/favorites/components/favorites-manager-sheet";
 import "./globals.css";
 
 const notoSansKr = Noto_Sans_KR({
@@ -9,6 +12,27 @@ const notoSansKr = Noto_Sans_KR({
   variable: "--font-noto-sans-kr",
   display: "swap",
 });
+
+const APP_NAV_ITEMS: readonly AppNavItem[] = [
+  {
+    href: "/",
+    label: "홈 (이번 주)",
+    shortLabel: "홈",
+    icon: "home",
+  },
+  {
+    href: "/football",
+    label: "해외축구",
+    shortLabel: "해외축구",
+    icon: "football",
+  },
+  {
+    href: "/lol",
+    label: "리그 오브 레전드",
+    shortLabel: "LoL",
+    icon: "lol",
+  },
+];
 
 export const metadata: Metadata = {
   title: "스포츠 일정 | 해외축구 · LoL",
@@ -24,7 +48,13 @@ export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="ko" className={notoSansKr.variable}>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
-        {children}
+        <AppShell
+          navItems={APP_NAV_ITEMS}
+          sidebarFooter={<FavoritesManagerSheet triggerVariant="sidebar" />}
+          mobileActions={<FavoritesManagerSheet triggerVariant="mobile" />}
+        >
+          {children}
+        </AppShell>
       </body>
     </html>
   );

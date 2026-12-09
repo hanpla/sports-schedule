@@ -5,6 +5,22 @@ import type {
   Sport,
 } from "@/lib/db/schema";
 
+export const SPORT_CODES = [
+  "football",
+  "lol",
+] as const satisfies readonly Sport[];
+
+export const LEAGUE_CODES = [
+  "epl",
+  "laliga",
+  "bundesliga",
+  "ucl",
+  "lck",
+  "msi",
+  "ewc",
+  "worlds",
+] as const satisfies readonly LeagueCode[];
+
 export type SportMeta = {
   code: Sport;
   label: string;
