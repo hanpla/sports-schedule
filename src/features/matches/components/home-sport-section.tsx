@@ -4,13 +4,10 @@ import { useId, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import type { Sport } from "@/lib/db/schema";
-import { cn } from "@/lib/utils";
 import { SPORT_META } from "../constants";
 import type { MatchCardItem, NearestMatchHint } from "../types";
-import { MatchCard } from "./match-card";
+import { MatchRow } from "./match-row";
 
 const DEFAULT_INITIAL_LIMIT = 8;
 
@@ -83,41 +80,31 @@ export function HomeSportSection({
   const emptyCta = matches.length === 0 ? buildNextHintCta(sport, nextHint) : null;
   const emptyDescription =
     nextHint?.direction === "next"
-      ? "예정된 다음 일정으로 바로 이동해 확인해 보세요."
+      ? "예정된 다음 경기로 이동할 수 있습니다."
       : nextHint?.direction === "latest"
-        ? "이번 주 예정 경기가 없어 가장 최근 일정을 안내합니다."
-        : "현재 등록된 이번 주 경기 일정이 없습니다.";
+        ? "가장 최근 일정으로 이동할 수 있습니다."
+        : "등록된 일정이 없습니다.";
 
   return (
     <section aria-labelledby={headingId} className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span
-            className={cn(
-              "h-4 w-1 rounded-full",
-              sport === "football" ? "bg-football" : "bg-lol",
-            )}
-            aria-hidden="true"
-          />
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-baseline gap-2">
           <h2
             id={headingId}
-            className="text-base font-bold tracking-tight text-foreground sm:text-lg"
+            className="text-sm font-bold tracking-tight text-foreground sm:text-base"
           >
             {sportMeta.label}
           </h2>
-          <Badge
-            variant="secondary"
-            className="border-border bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-slate-700 tabular-nums"
-          >
+          <span className="tabular-nums text-xs font-medium text-muted-foreground">
             {matches.length}경기
-          </Badge>
+          </span>
         </div>
 
         <Link
           href={sportHref}
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1"
+          className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
         >
-          <span>전체 일정 보기</span>
+          <span>전체 보기</span>
           <ArrowRight className="size-3.5" aria-hidden="true" />
         </Link>
       </div>
@@ -128,38 +115,41 @@ export function HomeSportSection({
           description={emptyDescription}
           actionLabel={emptyCta.label}
           actionHref={emptyCta.href}
-          className="py-10"
         />
       ) : (
-        <div className="space-y-2.5">
-          {visibleMatches.map((match) => (
-            <MatchCard key={match.id} match={match} shouldShowDate />
-          ))}
+        <div className="overflow-hidden rounded-lg border border-border bg-surface">
+          <div className="divide-y divide-border-subtle">
+            {visibleMatches.map((match) => (
+              <MatchRow
+                key={match.id}
+                match={match}
+                shouldShowDate
+                shouldShowLeague
+              />
+            ))}
+          </div>
 
           {hasOverflow ? (
-            <div className="pt-0.5">
-              <Button
-                variant="outline"
-                size="sm"
-                aria-expanded={isExpanded}
-                onClick={handleToggleExpand}
-                className="h-9 w-full justify-center gap-1.5 border-border bg-surface text-xs font-semibold text-foreground hover:bg-surface-subtle"
-              >
-                {isExpanded ? (
-                  <>
-                    <span>접기</span>
-                    <ChevronUp className="size-3.5" aria-hidden="true" />
-                  </>
-                ) : (
-                  <>
-                    <span className="tabular-nums">
-                      이번 주 경기 더보기 (+{remainingCount}경기)
-                    </span>
-                    <ChevronDown className="size-3.5" aria-hidden="true" />
-                  </>
-                )}
-              </Button>
-            </div>
+            <button
+              type="button"
+              aria-expanded={isExpanded}
+              onClick={handleToggleExpand}
+              className="flex w-full items-center justify-center gap-1.5 border-t border-border-subtle bg-surface-subtle/40 py-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            >
+              {isExpanded ? (
+                <>
+                  <span>접기</span>
+                  <ChevronUp className="size-3.5" aria-hidden="true" />
+                </>
+              ) : (
+                <>
+                  <span className="tabular-nums">
+                    더보기 (+{remainingCount}경기)
+                  </span>
+                  <ChevronDown className="size-3.5" aria-hidden="true" />
+                </>
+              )}
+            </button>
           ) : null}
         </div>
       )}
