@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
+import { io } from "next/cache";
 import { HomeWeekView } from "@/features/matches/components/home-week-view";
 import {
   getNearestMatchHint,
@@ -9,7 +9,7 @@ import { getKstDateString, getKstWeekDates } from "@/lib/date";
 import { HomeWeekSkeleton } from "./loading";
 
 async function HomeWeekContent() {
-  await connection();
+  await io();
 
   const now = new Date();
   const todayKst = getKstDateString(now);

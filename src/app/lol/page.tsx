@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { io } from "next/cache";
 import { LolMonthView } from "@/features/matches/components/lol-month-view";
 import {
   getLolMonthMatches,
@@ -116,10 +117,12 @@ async function LolMonthContent({
   searchParams: Promise<SearchParamRecord>;
 }) {
   const resolved = await searchParams;
+  await io();
 
-  const todayKst = getKstDateString();
-  const todayMonthKst = getKstMonthString();
-  const currentKst = getKstYearMonth();
+  const now = new Date();
+  const todayKst = getKstDateString(now);
+  const todayMonthKst = getKstMonthString(now);
+  const currentKst = getKstYearMonth(now);
 
   const selectedYear = parseYearParam(
     getSingleParam(resolved.year),

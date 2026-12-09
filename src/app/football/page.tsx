@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { io } from "next/cache";
 import { FootballDayView } from "@/features/matches/components/football-day-view";
 import {
   getFootballDayMatches,
@@ -35,8 +36,10 @@ const getSingleParam = (
 
 async function FootballDayContent({ searchParams }: FootballPageProps) {
   const resolved = await searchParams;
-  const todayKst = getKstDateString();
-  const todayMonthKst = getKstMonthString();
+  await io();
+  const now = new Date();
+  const todayKst = getKstDateString(now);
+  const todayMonthKst = getKstMonthString(now);
 
   const rawDate = getSingleParam(resolved.date);
   const selectedDate =
