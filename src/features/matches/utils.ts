@@ -1,0 +1,162 @@
+import type { Sport } from "@/lib/db/schema";
+import { LEAGUES_BY_SPORT } from "./constants";
+import type {
+  LeagueFilterValue,
+  LiveMatchPatch,
+  MatchCardItem,
+} from "./types";
+
+/** 10-minute window before/after scheduled kickoff for conditional live polling (FR-06). */
+export const LIVE_IMMINENT_WINDOW_MS = 10 * 60 * 1000;
+
+/**
+ * Returns true if the match is currently LIVE or scheduled within +/- 10 minutes of kickoff.
+ */
+export const isMatchLiveOrImminent = (
+  match: Pick<MatchCardItem, "status" | "startTimeIso">,
+  nowMs: number = Date.now(),
+): boolean => {
+  if (match.status === "LIVE") {
+    return true;
+  }
+
+  if (match.status !== "SCHEDULED") {
+    return false;
+  }
+
+  const startMs = Date.parse(match.startTimeIso);
+  if (Number.isNaN(startMs)) {
+    return false;
+  }
+
+  return Math.abs(nowMs - startMs) <= LIVE_IMMINENT_WINDOW_MS;
+};
+
+/**
+ * Applies live score/status patches onto base matches without regressing newer RSC snapshots.
+ */
+export const mergeLivePatches = (
+  matches: MatchCardItem[],
+  patches: LiveMatchPatch[],
+): MatchCardItem[] => {
+  if (patches.length === 0) {
+    return matches;
+  }
+
+  const patchById = new Map<string, LiveMatchPatch>();
+  for (const patch of patches) {
+    patchById.set(patch.id, patch);
+  }
+
+  return matches.map((match) => {
+    const patch = patchById.get(match.id);
+    if (!patch) {
+      return match;
+    }
+
+    const baseUpdatedMs = Date.parse(match.updatedAtIso);
+    const patchUpdatedMs = Date.parse(patch.updatedAtIso);
+    if (
+      !Number.isNaN(baseUpdatedMs) &&
+      !Number.isNaN(patchUpdatedMs) &&
+      patchUpdatedMs < baseUpdatedMs
+    ) {
+      return match;
+    }
+
+    return {
+      ...match,
+      homeScore: patch.homeScore,
+      awayScore: patch.awayScore,
+      status: patch.status,
+      statusDetail: patch.statusDetail,
+      updatedAtIso: patch.updatedAtIso,
+    };
+  });
+};
+
+/**
+ * Groups matches by `matchDateKst` while preserving input ordering.
+ */
+export const groupMatchesByDate = (
+  matches: MatchCardItem[],
+): Array<{ date: string; matches: MatchCardItem[] }> => {
+  const grouped = new Map<string, MatchCardItem[]>();
+
+  for (const match of matches) {
+    const existing = grouped.get(match.matchDateKst);
+    if (existing) {
+      existing.push(match);
+    } else {
+      grouped.set(match.matchDateKst, [match]);
+    }
+  }
+
+  return Array.from(grouped.entries()).map(([date, dateMatches]) => ({
+    date,
+    matches: dateMatches,
+  }));
+};
+
+/**
+ * Returns the latest `updatedAtIso` across a list of matches, or null if empty.
+ */
+export const getLatestUpdatedAtIso = (
+  matches: MatchCardItem[],
+): string | null => {
+  let latestIso: string | null = null;
+  let latestMs = Number.NEGATIVE_INFINITY;
+
+  for (const match of matches) {
+    const parsedMs = Date.parse(match.updatedAtIso);
+    if (!Number.isNaN(parsedMs) && parsedMs > latestMs) {
+      latestMs = parsedMs;
+      latestIso = match.updatedAtIso;
+    }
+  }
+
+  return latestIso;
+};
+
+/**
+ * Parses a raw query string league parameter into a valid filter for the given sport.
+ */
+export const parseLeagueFilterForSport = (
+  sport: Sport,
+  raw: string | undefined,
+): LeagueFilterValue => {
+  if (!raw || raw === "all") {
+    return "all";
+  }
+
+  const matched = LEAGUES_BY_SPORT[sport].find((league) => league.code === raw);
+  return matched ? matched.code : "all";
+};
+
+/**
+ * Builds a concise 2-3 character monogram fallback for team emblems.
+ */
+export const getTeamMonogram = (name: string): string => {
+  const trimmed = name.trim();
+  if (!trimmed) {
+    return "?";
+  }
+
+  if (trimmed.toUpperCase() === "TBD") {
+    return "TBD";
+  }
+
+  const parts = trimmed.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    const initials = parts
+      .slice(0, 3)
+      .map((part) => Array.from(part)[0] ?? "")
+      .join("")
+      .toUpperCase();
+    if (initials.length >= 2) {
+      return initials;
+    }
+  }
+
+  return Array.from(trimmed).slice(0, 3).join("").toUpperCase();
+};
