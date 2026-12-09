@@ -90,35 +90,32 @@ export function DayStrip({
   const days = Array.from({ length: daysInMonth }, (_, index) => index + 1);
 
   return (
-    <section
-      aria-label="월간 날짜 선택"
-      className="rounded-xl border border-border bg-surface p-3 sm:p-4"
-    >
+    <div className="p-3 sm:p-3.5">
       <div className="flex items-center justify-between gap-2 pb-2.5">
-        <div className="flex items-center gap-1">
+        <div className="inline-flex items-center gap-0.5 rounded-md border border-border bg-surface p-0.5">
           <Link
             href={buildFootballHref(prevTargetDate, selectedLeague)}
             aria-label={`이전 달 (${prevYearMonth.year}년 ${prevYearMonth.month}월)`}
-            className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-surface text-slate-700 transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1"
+            className="inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
           >
             <ChevronLeft className="size-4" aria-hidden="true" />
           </Link>
 
-          <h2 className="tabular-nums px-2 text-sm font-bold tracking-tight text-foreground sm:text-base">
+          <span className="min-w-[5.75rem] px-1.5 text-center text-sm font-bold text-foreground tabular-nums">
             {selectedYear}년 {selectedMonth}월
-          </h2>
+          </span>
 
           <Link
             href={buildFootballHref(nextTargetDate, selectedLeague)}
             aria-label={`다음 달 (${nextYearMonth.year}년 ${nextYearMonth.month}월)`}
-            className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-surface text-slate-700 transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1"
+            className="inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
           >
             <ChevronRight className="size-4" aria-hidden="true" />
           </Link>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="hidden items-center gap-2.5 text-[11px] font-medium text-muted-foreground sm:flex">
+          <div className="hidden items-center gap-2.5 text-[11px] text-muted-foreground sm:flex">
             <span className="inline-flex items-center gap-1">
               <span
                 className="size-1.5 rounded-full bg-live"
@@ -131,7 +128,7 @@ export function DayStrip({
                 className="size-1.5 rounded-full bg-football"
                 aria-hidden="true"
               />
-              경기 있음
+              경기
             </span>
           </div>
 
@@ -140,14 +137,14 @@ export function DayStrip({
               type="button"
               disabled
               aria-label="현재 오늘 날짜 선택됨"
-              className="inline-flex h-7 items-center rounded-md border border-border bg-surface-subtle px-2.5 text-xs font-medium text-muted-foreground/70"
+              className="inline-flex h-7 items-center rounded-md border border-border bg-surface-subtle px-2.5 text-xs font-medium text-muted-foreground opacity-60"
             >
               오늘
             </button>
           ) : (
             <Link
               href={buildFootballHref(todayKst, selectedLeague)}
-              className="inline-flex h-7 items-center rounded-md border border-border bg-surface px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1"
+              className="inline-flex h-7 items-center rounded-md border border-border bg-surface px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
             >
               오늘
             </Link>
@@ -159,7 +156,7 @@ export function DayStrip({
         ref={stripRef}
         role="region"
         aria-label={`${selectedYear}년 ${selectedMonth}월 일별 목록`}
-        className="no-scrollbar flex items-center gap-1 overflow-x-auto border-t border-border/70 pt-2.5 pb-0.5"
+        className="no-scrollbar flex items-center gap-1 overflow-x-auto border-t border-border-subtle pt-2.5"
       >
         {days.map((day) => {
           const dateStr = `${selectedMonthStr}-${pad2(day)}`;
@@ -176,7 +173,7 @@ export function DayStrip({
               ? "text-rose-200"
               : weekday === "토"
                 ? "text-sky-200"
-                : "text-slate-300"
+                : "text-primary-foreground/75"
             : !hasMatches
               ? "text-muted-foreground"
               : weekday === "일"
@@ -201,14 +198,14 @@ export function DayStrip({
               aria-current={isSelected ? "date" : undefined}
               aria-label={dayLabel}
               className={cn(
-                "flex w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1",
+                "flex w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md border py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
                 isSelected
-                  ? "border-foreground bg-foreground text-white shadow-xs"
+                  ? "border-primary bg-primary text-primary-foreground"
                   : isToday
-                    ? "border-foreground/50 bg-surface ring-1 ring-foreground/20 hover:bg-surface-subtle"
+                    ? "border-foreground/40 bg-surface hover:bg-surface-subtle"
                     : hasMatches
-                      ? "border-transparent bg-surface hover:border-border hover:bg-surface-subtle"
-                      : "border-transparent bg-surface-subtle/40 hover:border-border hover:bg-surface-subtle",
+                      ? "border-transparent bg-surface hover:bg-surface-subtle"
+                      : "border-transparent bg-transparent hover:bg-surface-subtle/60",
               )}
             >
               <span
@@ -223,7 +220,7 @@ export function DayStrip({
                 className={cn(
                   "tabular-nums text-sm leading-tight",
                   isSelected
-                    ? "font-bold text-white"
+                    ? "font-bold text-primary-foreground"
                     : hasMatches
                       ? "font-semibold text-foreground"
                       : "font-normal text-muted-foreground",
@@ -250,6 +247,6 @@ export function DayStrip({
           );
         })}
       </div>
-    </section>
+    </div>
   );
 }

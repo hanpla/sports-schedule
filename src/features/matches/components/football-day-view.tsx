@@ -1,10 +1,10 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { EmptyState } from "@/components/common/empty-state";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatKoreanDateLabel, formatKstUpdatedTime } from "@/lib/date";
+import { formatKoreanDateLabel } from "@/lib/date";
 import { LEAGUE_BY_CODE } from "../constants";
 import { useLivePolling } from "../hooks/use-live-polling";
 import type {
@@ -13,10 +13,11 @@ import type {
   MatchCardItem,
   NearestMatchHint,
 } from "../types";
-import { getLatestUpdatedAtIso } from "../utils";
+import { getLatestUpdatedAtIso, groupMatchesByLeague } from "../utils";
 import { DayStrip } from "./day-strip";
 import { FootballLeagueTabs } from "./football-league-tabs";
-import { MatchCard } from "./match-card";
+import { FreshnessIndicator } from "./freshness-indicator";
+import { MatchLeagueGroup } from "./match-league-group";
 
 export type FootballDayViewProps = {
   selectedDate: string;
@@ -57,11 +58,12 @@ export function FootballDayView({
     lastPolledAtIso ?? getLatestUpdatedAtIso(matches);
   const isTodaySelected = selectedDate === todayKst;
   const liveCount = matches.filter((match) => match.status === "LIVE").length;
+  const leagueGroups = useMemo(() => groupMatchesByLeague(matches), [matches]);
 
   const emptyDescription =
     selectedLeague !== "all"
-      ? `${LEAGUE_BY_CODE[selectedLeague].name} 일정을 다른 날짜에서 확인하거나 전체 리그로 전환해 보세요.`
-      : "다른 날짜를 선택해 해외축구 일정을 확인해 보세요.";
+      ? `${LEAGUE_BY_CODE[selectedLeague].name} 경기가 없습니다. 다른 날짜나 전체 리그를 확인하세요.`
+      : "다른 날짜를 선택해 확인하세요.";
 
   const hintActionLabel = nearestMatchHint
     ? getNearestHintActionLabel(nearestMatchHint)
@@ -72,71 +74,71 @@ export function FootballDayView({
 
   return (
     <div className="space-y-4">
-      <DayStrip
-        selectedDate={selectedDate}
-        todayKst={todayKst}
-        selectedLeague={selectedLeague}
-        calendarByDate={calendarByDate}
-      />
+      <section
+        aria-label="날짜 및 리그 필터"
+        className="rounded-lg border border-border bg-surface"
+      >
+        <DayStrip
+          selectedDate={selectedDate}
+          todayKst={todayKst}
+          selectedLeague={selectedLeague}
+          calendarByDate={calendarByDate}
+        />
 
-      <FootballLeagueTabs
-        selectedDate={selectedDate}
-        selectedLeague={selectedLeague}
-      />
+        <div className="border-t border-border-subtle px-3 py-2 sm:px-3.5">
+          <FootballLeagueTabs
+            selectedDate={selectedDate}
+            selectedLeague={selectedLeague}
+          />
+        </div>
+      </section>
 
       <section aria-labelledby="football-selected-date-heading" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h2
               id="football-selected-date-heading"
-              className="tabular-nums text-base font-bold tracking-tight text-foreground sm:text-lg"
+              className="tabular-nums text-sm font-bold tracking-tight text-foreground sm:text-base"
             >
               {formatKoreanDateLabel(selectedDate)}
             </h2>
             {isTodaySelected ? (
-              <Badge
-                variant="outline"
-                className="border-football/30 bg-emerald-50 text-football"
-              >
+              <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
                 오늘
-              </Badge>
+              </span>
             ) : null}
-            <Badge variant="secondary" className="tabular-nums">
+            <span className="tabular-nums text-xs font-medium text-muted-foreground">
               {matches.length}경기
-            </Badge>
+            </span>
             {liveCount > 0 ? (
-              <Badge variant="live" className="tabular-nums">
+              <span className="inline-flex items-center gap-1 rounded border border-live-border bg-live-surface px-1.5 py-0.5 text-[11px] font-semibold text-live tabular-nums">
                 LIVE {liveCount}
-              </Badge>
+              </span>
             ) : null}
           </div>
 
-          {matches.length > 0 && latestUpdatedAtIso ? (
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              {hasActiveLiveTracking ? (
-                <span
-                  className="size-1.5 rounded-full bg-live"
-                  aria-hidden="true"
-                />
-              ) : null}
-              <span className="tabular-nums">
-                {isPolling
-                  ? "스코어 갱신 중..."
-                  : `최종 갱신 ${formatKstUpdatedTime(latestUpdatedAtIso)}`}
-              </span>
-            </div>
+          {matches.length > 0 ? (
+            <FreshnessIndicator
+              latestUpdatedAtIso={latestUpdatedAtIso}
+              isPolling={isPolling}
+              hasActiveLiveTracking={hasActiveLiveTracking}
+            />
           ) : null}
         </div>
 
         {matches.length > 0 ? (
-          <div className="space-y-2.5">
-            {matches.map((match) => (
-              <MatchCard key={match.id} match={match} shouldShowDate={false} />
+          <div className="space-y-3">
+            {leagueGroups.map((group) => (
+              <MatchLeagueGroup
+                key={group.leagueCode}
+                group={group}
+                shouldShowDate={false}
+              />
             ))}
           </div>
         ) : (
           <EmptyState
-            title="선택한 날짜에 예정된 경기가 없습니다."
+            title="선택한 날짜에 경기가 없습니다"
             description={emptyDescription}
             actionLabel={hintActionLabel}
             actionHref={hintActionHref}

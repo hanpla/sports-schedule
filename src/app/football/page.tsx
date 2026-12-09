@@ -80,24 +80,8 @@ async function FootballDayContent({ searchParams }: FootballPageProps) {
 /** Football daily schedule page (`/football?date=YYYY-MM-DD&league=...`). */
 export default function FootballPage({ searchParams }: FootballPageProps) {
   return (
-    <div className="space-y-5">
-      <header className="space-y-1.5 border-b border-border pb-4">
-        <div className="flex items-center gap-2">
-          <span
-            className="inline-block size-2 rounded-full bg-football"
-            aria-hidden="true"
-          />
-          <p className="text-xs font-semibold tracking-wider text-football uppercase">
-            Football · 해외축구
-          </p>
-        </div>
-        <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-          해외축구 일정
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          EPL · 라리가 · 분데스리가 · UCL 일별 경기 일정과 스코어를 KST 기준으로 확인하세요.
-        </p>
-      </header>
+    <div>
+      <h1 className="sr-only">해외축구 일정</h1>
 
       <Suspense fallback={<FootballDaySkeleton />}>
         <FootballDayContent searchParams={searchParams} />

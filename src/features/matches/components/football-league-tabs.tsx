@@ -31,7 +31,7 @@ const FOOTBALL_LEAGUE_TABS: readonly LeagueTabItem[] = [
   { code: "ucl", label: LEAGUE_BY_CODE.ucl.name, leagueCode: "ucl" },
 ];
 
-/** Horizontal league filter pill tabs for the football daily view. */
+/** Horizontal league filter tabs for the football daily view. */
 export function FootballLeagueTabs({
   selectedDate,
   selectedLeague,
@@ -41,7 +41,7 @@ export function FootballLeagueTabs({
   return (
     <nav
       aria-label="해외축구 리그 필터"
-      className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
+      className="no-scrollbar flex items-center gap-1 overflow-x-auto"
     >
       {FOOTBALL_LEAGUE_TABS.map((tab) => {
         const isActive = selectedLeague === tab.code;
@@ -56,10 +56,10 @@ export function FootballLeagueTabs({
             href={`/football?date=${selectedDate}&league=${tab.code}`}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1 sm:text-sm",
+              "inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
               isActive
-                ? "border-foreground bg-foreground text-white"
-                : "border-border bg-surface text-slate-700 hover:bg-surface-subtle hover:text-foreground",
+                ? "border-primary bg-primary font-semibold text-primary-foreground"
+                : "border-transparent bg-transparent font-medium text-muted-foreground hover:bg-surface-subtle hover:text-foreground",
             )}
           >
             <span>{tab.label}</span>
