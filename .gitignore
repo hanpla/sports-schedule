@@ -41,3 +41,4 @@ next-env.d.ts
 # local agent instructions & guidelines
 AGENTS.md
 /docs/
+/prd/
