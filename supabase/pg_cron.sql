@@ -127,22 +127,36 @@ SELECT cron.schedule(
 SELECT cron.schedule(
   'sports-sync-live',
   '*/5 * * * *',
-  $$
-  SELECT net.http_post(
-    url := rtrim(
-      (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'sports_schedule_app_url' LIMIT 1),
-      '/'
-    ) || '/api/cron/sync-live',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'Authorization', 'Bearer ' || (
-        SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'sports_schedule_cron_secret' LIMIT 1
-      )
-    ),
-    body := '{}'::jsonb,
-    timeout_milliseconds := 15000
-  );
-  $$
+  $cron$
+  DO $$
+  BEGIN
+    IF EXISTS (
+      SELECT 1
+      FROM public.matches
+      WHERE status = 'LIVE'
+         OR (
+           status = 'SCHEDULED'
+           AND start_time BETWEEN now() - interval '6 hours' AND now() + interval '5 minutes'
+         )
+    ) THEN
+      PERFORM net.http_post(
+        url := rtrim(
+          (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'sports_schedule_app_url' LIMIT 1),
+          '/'
+        ) || '/api/cron/sync-live',
+        headers := jsonb_build_object(
+          'Content-Type', 'application/json',
+          'Authorization', 'Bearer ' || (
+            SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'sports_schedule_cron_secret' LIMIT 1
+          )
+        ),
+        body := '{}'::jsonb,
+        timeout_milliseconds := 15000
+      );
+    END IF;
+  END
+  $$;
+  $cron$
 );
 
 -- 4.4 Daily pg_cron run history cleanup (retains last 7 days)

@@ -10,19 +10,15 @@ import type { LeagueCode, MatchStatus } from "@/lib/db/schema";
 import { getServerEnv } from "@/lib/env";
 import type {
   AdapterFetchResult,
-  LeagueLogoUpdate,
   NormalizedMatchInput,
 } from "../../types";
+import { fetchJsonWithRetry, toLogoUpdates } from "../fetch-json";
 
 const PANDASCORE_API_BASE_URL = "https://api.pandascore.co";
 const PANDASCORE_LEAGUE_IDS = ["293", "300", "5262", "297"] as const;
 const PER_PAGE = 100;
 const MAX_SEASON_PAGES = 10;
 const MAX_RANGE_PAGES = 3;
-const REQUEST_TIMEOUT_MS = 12_000;
-const MAX_RATE_LIMIT_RETRIES = 2;
-const MIN_RETRY_DELAY_MS = 1_000;
-const MAX_RETRY_DELAY_MS = 20_000;
 const QUALIFIER_REGEX = /qualifier/i;
 
 const pandaOpponentDetailsSchema = z.object({
@@ -82,89 +78,16 @@ const pandaMatchesResponseSchema = z.array(pandaMatchSchema);
 type PandaMatchPayload = z.infer<typeof pandaMatchSchema>;
 type PandaOpponentDetails = z.infer<typeof pandaOpponentDetailsSchema>;
 
-const sleep = (ms: number): Promise<void> => {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-};
-
-const parseRetryAfterMs = (headerValue: string | null, attempt: number): number => {
-  const fallbackMs = Math.min(2_000 * (attempt + 1), MAX_RETRY_DELAY_MS);
-  if (!headerValue) {
-    return fallbackMs;
-  }
-
-  const numericSeconds = Number(headerValue);
-  if (Number.isFinite(numericSeconds) && numericSeconds > 0) {
-    return Math.min(
-      Math.max(numericSeconds * 1_000, MIN_RETRY_DELAY_MS),
-      MAX_RETRY_DELAY_MS,
-    );
-  }
-
-  const parsedTime = Date.parse(headerValue);
-  if (!Number.isNaN(parsedTime)) {
-    const deltaMs = parsedTime - Date.now();
-    if (deltaMs > 0) {
-      return Math.min(
-        Math.max(deltaMs, MIN_RETRY_DELAY_MS),
-        MAX_RETRY_DELAY_MS,
-      );
-    }
-  }
-
-  return fallbackMs;
-};
-
 const fetchPandaJson = async (path: string): Promise<unknown> => {
   const { PANDA_TOKEN } = getServerEnv();
-  const url = `${PANDASCORE_API_BASE_URL}${path}`;
-
-  for (let attempt = 0; attempt <= MAX_RATE_LIMIT_RETRIES; attempt += 1) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => {
-      controller.abort();
-    }, REQUEST_TIMEOUT_MS);
-
-    try {
-      const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${PANDA_TOKEN}`,
-        },
-        cache: "no-store",
-        signal: controller.signal,
-      });
-
-      if (response.status === 429 && attempt < MAX_RATE_LIMIT_RETRIES) {
-        const delayMs = parseRetryAfterMs(
-          response.headers.get("retry-after"),
-          attempt,
-        );
-        await sleep(delayMs);
-        continue;
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          `PandaScore API failed (${response.status}) for ${path}`,
-        );
-      }
-
-      return await response.json();
-    } catch (error: unknown) {
-      if (error instanceof Error && error.name === "AbortError") {
-        throw new Error(
-          `PandaScore API timed out after ${REQUEST_TIMEOUT_MS}ms for ${path}`,
-        );
-      }
-      throw error;
-    } finally {
-      clearTimeout(timeoutId);
-    }
-  }
-
-  throw new Error(`PandaScore API exceeded retry limit for ${path}`);
+  return fetchJsonWithRetry({
+    url: `${PANDASCORE_API_BASE_URL}${path}`,
+    headers: {
+      Authorization: `Bearer ${PANDA_TOKEN}`,
+    },
+    providerLabel: "PandaScore API",
+    pathLabel: path,
+  });
 };
 
 const mapPandaStatus = (rawStatus: string): MatchStatus | null => {
@@ -358,47 +281,74 @@ const collectPandaLogoUpdate = (
   }
 };
 
-const toLogoUpdates = (logoMap: Map<LeagueCode, string>): LeagueLogoUpdate[] => {
-  return Array.from(logoMap.entries()).map(([code, logoUrl]) => ({
-    code,
-    logoUrl,
-  }));
+const collectNormalizedPandaMatches = (
+  parsed: PandaMatchPayload[],
+  matches: NormalizedMatchInput[],
+  logoMap: Map<LeagueCode, string>,
+  fallbackLeagueCode?: LeagueCode,
+): void => {
+  for (const rawMatch of parsed) {
+    collectPandaLogoUpdate(logoMap, rawMatch, fallbackLeagueCode);
+    const normalized = normalizePandaMatch(rawMatch, fallbackLeagueCode);
+    if (normalized) {
+      matches.push(normalized);
+    }
+  }
+};
+
+const fetchLeagueSeasonPages = async (
+  leagueId: string,
+  rangeStart: string,
+  rangeEnd: string,
+): Promise<{
+  matches: NormalizedMatchInput[];
+  logoMap: Map<LeagueCode, string>;
+}> => {
+  const matches: NormalizedMatchInput[] = [];
+  const logoMap = new Map<LeagueCode, string>();
+  const fallbackLeagueCode = PANDASCORE_LEAGUE_ID_MAP[leagueId];
+
+  for (let page = 1; page <= MAX_SEASON_PAGES; page += 1) {
+    const path =
+      `/lol/matches?filter[league_id]=${leagueId}` +
+      `&range[scheduled_at]=${encodeURIComponent(rangeStart)},${encodeURIComponent(rangeEnd)}` +
+      `&sort=scheduled_at&per_page=${PER_PAGE}&page=${page}`;
+
+    const raw = await fetchPandaJson(path);
+    const parsed = pandaMatchesResponseSchema.parse(raw);
+
+    collectNormalizedPandaMatches(parsed, matches, logoMap, fallbackLeagueCode);
+
+    if (parsed.length < PER_PAGE) {
+      break;
+    }
+  }
+
+  return { matches, logoMap };
 };
 
 /**
- * Fetches full-year LoL matches for LCK, MSI, EWC, and Worlds from PandaScore.
+ * Concurrently fetches full-year LoL matches for LCK, MSI, EWC, and Worlds from PandaScore.
  */
 export const fetchLolSeasonMatches = async (
   year: number = getKstYearMonth().year,
 ): Promise<AdapterFetchResult> => {
-  const matches: NormalizedMatchInput[] = [];
-  const logoMap = new Map<LeagueCode, string>();
   const rangeStart = new Date(`${year}-01-01T00:00:00+09:00`).toISOString();
   const rangeEnd = new Date(`${year}-12-31T23:59:59+09:00`).toISOString();
 
-  for (const leagueId of PANDASCORE_LEAGUE_IDS) {
-    const fallbackLeagueCode = PANDASCORE_LEAGUE_ID_MAP[leagueId];
+  const leagueResults = await Promise.all(
+    PANDASCORE_LEAGUE_IDS.map((leagueId) =>
+      fetchLeagueSeasonPages(leagueId, rangeStart, rangeEnd),
+    ),
+  );
 
-    for (let page = 1; page <= MAX_SEASON_PAGES; page += 1) {
-      const path =
-        `/lol/matches?filter[league_id]=${leagueId}` +
-        `&range[scheduled_at]=${encodeURIComponent(rangeStart)},${encodeURIComponent(rangeEnd)}` +
-        `&sort=scheduled_at&per_page=${PER_PAGE}&page=${page}`;
+  const matches: NormalizedMatchInput[] = [];
+  const logoMap = new Map<LeagueCode, string>();
 
-      const raw = await fetchPandaJson(path);
-      const parsed = pandaMatchesResponseSchema.parse(raw);
-
-      for (const rawMatch of parsed) {
-        collectPandaLogoUpdate(logoMap, rawMatch, fallbackLeagueCode);
-        const normalized = normalizePandaMatch(rawMatch, fallbackLeagueCode);
-        if (normalized) {
-          matches.push(normalized);
-        }
-      }
-
-      if (parsed.length < PER_PAGE) {
-        break;
-      }
+  for (const result of leagueResults) {
+    matches.push(...result.matches);
+    for (const [code, logoUrl] of result.logoMap.entries()) {
+      logoMap.set(code, logoUrl);
     }
   }
 
@@ -428,13 +378,7 @@ export const fetchLolRangeMatches = async (
     const raw = await fetchPandaJson(path);
     const parsed = pandaMatchesResponseSchema.parse(raw);
 
-    for (const rawMatch of parsed) {
-      collectPandaLogoUpdate(logoMap, rawMatch);
-      const normalized = normalizePandaMatch(rawMatch);
-      if (normalized) {
-        matches.push(normalized);
-      }
-    }
+    collectNormalizedPandaMatches(parsed, matches, logoMap);
 
     if (parsed.length < PER_PAGE) {
       break;
@@ -459,14 +403,7 @@ export const fetchLolRunningMatches = async (): Promise<AdapterFetchResult> => {
 
   const matches: NormalizedMatchInput[] = [];
   const logoMap = new Map<LeagueCode, string>();
-
-  for (const rawMatch of parsed) {
-    collectPandaLogoUpdate(logoMap, rawMatch);
-    const normalized = normalizePandaMatch(rawMatch);
-    if (normalized) {
-      matches.push(normalized);
-    }
-  }
+  collectNormalizedPandaMatches(parsed, matches, logoMap);
 
   return {
     matches,

@@ -2,85 +2,21 @@ import { config } from "dotenv";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { LEAGUES } from "../../features/matches/constants";
 import { leagues } from "./schema";
 import type { NewLeagueRow } from "./schema";
 
 config({ path: ".env.local" });
 
-const SEED_LEAGUES: NewLeagueRow[] = [
-  {
-    code: "epl",
-    sport: "football",
-    name: "EPL",
-    provider: "football-data",
-    externalLeagueId: "PL",
-    priority: 10,
-    isActive: true,
-  },
-  {
-    code: "laliga",
-    sport: "football",
-    name: "라리가",
-    provider: "football-data",
-    externalLeagueId: "PD",
-    priority: 20,
-    isActive: true,
-  },
-  {
-    code: "bundesliga",
-    sport: "football",
-    name: "분데스리가",
-    provider: "football-data",
-    externalLeagueId: "BL1",
-    priority: 30,
-    isActive: true,
-  },
-  {
-    code: "ucl",
-    sport: "football",
-    name: "UCL",
-    provider: "football-data",
-    externalLeagueId: "CL",
-    priority: 5,
-    isActive: true,
-  },
-  {
-    code: "lck",
-    sport: "lol",
-    name: "LCK",
-    provider: "pandascore",
-    externalLeagueId: "293",
-    priority: 15,
-    isActive: true,
-  },
-  {
-    code: "msi",
-    sport: "lol",
-    name: "MSI",
-    provider: "pandascore",
-    externalLeagueId: "300",
-    priority: 12,
-    isActive: true,
-  },
-  {
-    code: "ewc",
-    sport: "lol",
-    name: "EWC",
-    provider: "pandascore",
-    externalLeagueId: "5262",
-    priority: 25,
-    isActive: true,
-  },
-  {
-    code: "worlds",
-    sport: "lol",
-    name: "롤드컵",
-    provider: "pandascore",
-    externalLeagueId: "297",
-    priority: 1,
-    isActive: true,
-  },
-];
+const SEED_LEAGUES: NewLeagueRow[] = LEAGUES.map((league) => ({
+  code: league.code,
+  sport: league.sport,
+  name: league.name,
+  provider: league.provider,
+  externalLeagueId: league.externalLeagueId,
+  priority: league.priority,
+  isActive: true,
+}));
 
 const runSeed = async (): Promise<void> => {
   const databaseUrl = process.env.DIRECT_URL ?? process.env.DATABASE_URL;

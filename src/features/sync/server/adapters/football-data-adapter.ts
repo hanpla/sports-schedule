@@ -10,16 +10,12 @@ import type { LeagueCode, MatchStatus } from "@/lib/db/schema";
 import { getServerEnv } from "@/lib/env";
 import type {
   AdapterFetchResult,
-  LeagueLogoUpdate,
   NormalizedMatchInput,
 } from "../../types";
+import { fetchJsonWithRetry, toLogoUpdates } from "../fetch-json";
 
 const FOOTBALL_API_BASE_URL = "https://api.football-data.org/v4";
 const FOOTBALL_COMPETITION_CODES = ["PL", "PD", "BL1", "CL"] as const;
-const REQUEST_TIMEOUT_MS = 12_000;
-const MAX_RATE_LIMIT_RETRIES = 2;
-const MIN_RETRY_DELAY_MS = 1_000;
-const MAX_RETRY_DELAY_MS = 20_000;
 
 const footballTeamSchema = z.object({
   id: z.number().nullable().optional(),
@@ -86,89 +82,16 @@ const rangeMatchesResponseSchema = z.object({
 type FootballMatchPayload = z.infer<typeof footballMatchSchema>;
 type FootballTeamPayload = z.infer<typeof footballTeamSchema>;
 
-const sleep = (ms: number): Promise<void> => {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-};
-
-const parseRetryAfterMs = (headerValue: string | null, attempt: number): number => {
-  const fallbackMs = Math.min(2_000 * (attempt + 1), MAX_RETRY_DELAY_MS);
-  if (!headerValue) {
-    return fallbackMs;
-  }
-
-  const numericSeconds = Number(headerValue);
-  if (Number.isFinite(numericSeconds) && numericSeconds > 0) {
-    return Math.min(
-      Math.max(numericSeconds * 1_000, MIN_RETRY_DELAY_MS),
-      MAX_RETRY_DELAY_MS,
-    );
-  }
-
-  const parsedTime = Date.parse(headerValue);
-  if (!Number.isNaN(parsedTime)) {
-    const deltaMs = parsedTime - Date.now();
-    if (deltaMs > 0) {
-      return Math.min(
-        Math.max(deltaMs, MIN_RETRY_DELAY_MS),
-        MAX_RETRY_DELAY_MS,
-      );
-    }
-  }
-
-  return fallbackMs;
-};
-
 const fetchFootballJson = async (path: string): Promise<unknown> => {
   const { FOOTBALL_TOKEN } = getServerEnv();
-  const url = `${FOOTBALL_API_BASE_URL}${path}`;
-
-  for (let attempt = 0; attempt <= MAX_RATE_LIMIT_RETRIES; attempt += 1) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => {
-      controller.abort();
-    }, REQUEST_TIMEOUT_MS);
-
-    try {
-      const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          "X-Auth-Token": FOOTBALL_TOKEN,
-        },
-        cache: "no-store",
-        signal: controller.signal,
-      });
-
-      if (response.status === 429 && attempt < MAX_RATE_LIMIT_RETRIES) {
-        const delayMs = parseRetryAfterMs(
-          response.headers.get("retry-after"),
-          attempt,
-        );
-        await sleep(delayMs);
-        continue;
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          `football-data API failed (${response.status}) for ${path}`,
-        );
-      }
-
-      return await response.json();
-    } catch (error: unknown) {
-      if (error instanceof Error && error.name === "AbortError") {
-        throw new Error(
-          `football-data API timed out after ${REQUEST_TIMEOUT_MS}ms for ${path}`,
-        );
-      }
-      throw error;
-    } finally {
-      clearTimeout(timeoutId);
-    }
-  }
-
-  throw new Error(`football-data API exceeded retry limit for ${path}`);
+  return fetchJsonWithRetry({
+    url: `${FOOTBALL_API_BASE_URL}${path}`,
+    headers: {
+      "X-Auth-Token": FOOTBALL_TOKEN,
+    },
+    providerLabel: "football-data API",
+    pathLabel: path,
+  });
 };
 
 const mapFootballStatus = (
@@ -337,35 +260,41 @@ const collectLogoUpdate = (
   }
 };
 
-const toLogoUpdates = (logoMap: Map<LeagueCode, string>): LeagueLogoUpdate[] => {
-  return Array.from(logoMap.entries()).map(([code, logoUrl]) => ({
-    code,
-    logoUrl,
-  }));
-};
-
 /**
- * Sequentially fetches full season fixtures for PL, PD, BL1, and CL (4 API calls).
+ * Concurrently fetches full season fixtures for PL, PD, BL1, and CL (4 parallel API calls).
  */
 export const fetchFootballSeasonMatches = async (): Promise<AdapterFetchResult> => {
+  const competitionResults = await Promise.all(
+    FOOTBALL_COMPETITION_CODES.map(async (competitionCode) => {
+      const leagueCode = FOOTBALL_COMPETITION_CODE_MAP[competitionCode];
+      if (!leagueCode) {
+        return null;
+      }
+
+      const raw = await fetchFootballJson(
+        `/competitions/${competitionCode}/matches`,
+      );
+      const parsed = competitionMatchesResponseSchema.parse(raw);
+      return { leagueCode, parsed };
+    }),
+  );
+
   const matches: NormalizedMatchInput[] = [];
   const logoMap = new Map<LeagueCode, string>();
 
-  for (const competitionCode of FOOTBALL_COMPETITION_CODES) {
-    const leagueCode = FOOTBALL_COMPETITION_CODE_MAP[competitionCode];
-    if (!leagueCode) {
+  for (const result of competitionResults) {
+    if (!result) {
       continue;
     }
 
-    const raw = await fetchFootballJson(
-      `/competitions/${competitionCode}/matches`,
+    collectLogoUpdate(
+      logoMap,
+      result.leagueCode,
+      result.parsed.competition?.emblem,
     );
-    const parsed = competitionMatchesResponseSchema.parse(raw);
 
-    collectLogoUpdate(logoMap, leagueCode, parsed.competition?.emblem);
-
-    for (const rawMatch of parsed.matches) {
-      const normalized = normalizeFootballMatch(rawMatch, leagueCode);
+    for (const rawMatch of result.parsed.matches) {
+      const normalized = normalizeFootballMatch(rawMatch, result.leagueCode);
       if (normalized) {
         matches.push(normalized);
       }

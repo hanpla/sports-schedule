@@ -16,7 +16,7 @@ export const computeRevalidationTags = (
   }
 
   const weekDateSet = new Set(getKstWeekDates());
-  const tags = new Set<string>();
+  const tags = new Set<string>(["matches-live"]);
   const affectedSports = new Set<Sport>();
 
   for (const target of targets) {
