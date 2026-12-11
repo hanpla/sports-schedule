@@ -19,6 +19,7 @@ const PANDASCORE_LEAGUE_IDS = ["293", "5369", "300", "5262", "297"] as const;
 const PER_PAGE = 100;
 const MAX_SEASON_PAGES = 10;
 const MAX_RANGE_PAGES = 3;
+const NEXT_YEAR_PREFETCH_START_MONTH = 11;
 const QUALIFIER_REGEX = /qualifier/i;
 
 const pandaOpponentDetailsSchema = z.object({
@@ -327,14 +328,36 @@ const fetchLeagueSeasonPages = async (
   return { matches, logoMap };
 };
 
+const resolveLolSeasonRange = (
+  explicitYear?: number,
+): { rangeStart: string; rangeEnd: string } => {
+  let startYear: number;
+  let endYear: number;
+
+  if (explicitYear !== undefined) {
+    startYear = explicitYear;
+    endYear = explicitYear;
+  } else {
+    const { year, month } = getKstYearMonth();
+    startYear = year;
+    endYear = month >= NEXT_YEAR_PREFETCH_START_MONTH ? year + 1 : year;
+  }
+
+  return {
+    rangeStart: new Date(`${startYear}-01-01T00:00:00+09:00`).toISOString(),
+    rangeEnd: new Date(`${endYear}-12-31T23:59:59+09:00`).toISOString(),
+  };
+};
+
 /**
  * Concurrently fetches full-year LoL matches for LCK, First Stand, MSI, EWC, and Worlds from PandaScore.
+ * During Nov–Dec (KST) when no explicit year is provided, extends the range through the end of next year
+ * to prefetch early-published next-season fixtures.
  */
 export const fetchLolSeasonMatches = async (
-  year: number = getKstYearMonth().year,
+  year?: number,
 ): Promise<AdapterFetchResult> => {
-  const rangeStart = new Date(`${year}-01-01T00:00:00+09:00`).toISOString();
-  const rangeEnd = new Date(`${year}-12-31T23:59:59+09:00`).toISOString();
+  const { rangeStart, rangeEnd } = resolveLolSeasonRange(year);
 
   const leagueResults = await Promise.all(
     PANDASCORE_LEAGUE_IDS.map((leagueId) =>
