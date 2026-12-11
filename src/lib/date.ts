@@ -4,26 +4,25 @@ const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"] as cons
 
 export type KstWeekdayLabel = (typeof WEEKDAY_LABELS)[number];
 
-type KstDateTimeParts = {
+type DateParts = {
   year: number;
   month: number;
   day: number;
+};
+
+type KstDateTimeParts = DateParts & {
   hour: string;
   minute: string;
 };
 
-const kstFormatter = new Intl.DateTimeFormat("en-US", {
-  timeZone: KST_TIME_ZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
 const DATE_STRING_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MS_PER_DAY = 86_400_000;
+const KST_OFFSET_MS = 9 * 60 * 60 * 1_000;
+
+const pad2 = (value: number): string => String(value).padStart(2, "0");
+
+const formatDateParts = (year: number, month: number, day: number): string =>
+  `${String(year).padStart(4, "0")}-${pad2(month)}-${pad2(day)}`;
 
 const toDateInstance = (date: Date | string): Date => {
   const parsed = typeof date === "string" ? new Date(date) : date;
@@ -34,51 +33,23 @@ const toDateInstance = (date: Date | string): Date => {
 };
 
 const getKstParts = (date: Date): KstDateTimeParts => {
-  const parts = kstFormatter.formatToParts(date);
-  const lookup = new Map<string, string>();
-  for (const part of parts) {
-    if (part.type !== "literal") {
-      lookup.set(part.type, part.value);
-    }
+  if (Number.isNaN(date.getTime())) {
+    throw new Error("Invalid date value provided");
   }
-
-  const year = Number(lookup.get("year"));
-  const month = Number(lookup.get("month"));
-  const day = Number(lookup.get("day"));
-  const hour = lookup.get("hour") ?? "00";
-  const minute = lookup.get("minute") ?? "00";
-
-  return { year, month, day, hour, minute };
+  const kst = new Date(date.getTime() + KST_OFFSET_MS);
+  return {
+    year: kst.getUTCFullYear(),
+    month: kst.getUTCMonth() + 1,
+    day: kst.getUTCDate(),
+    hour: pad2(kst.getUTCHours()),
+    minute: pad2(kst.getUTCMinutes()),
+  };
 };
 
-const parseDateParts = (dateStr: string): { year: number; month: number; day: number } => {
-  const match = DATE_STRING_REGEX.exec(dateStr);
-  if (!match) {
-    throw new Error(`Invalid YYYY-MM-DD date string: ${dateStr}`);
-  }
-
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-
-  const utcDate = new Date(Date.UTC(year, month - 1, day));
-  if (
-    utcDate.getUTCFullYear() !== year ||
-    utcDate.getUTCMonth() !== month - 1 ||
-    utcDate.getUTCDate() !== day
-  ) {
-    throw new Error(`Invalid calendar date: ${dateStr}`);
-  }
-
-  return { year, month, day };
-};
-
-const pad2 = (value: number): string => String(value).padStart(2, "0");
-
-export const isValidDateString = (value: string): boolean => {
+const tryParseDateParts = (value: string): DateParts | null => {
   const match = DATE_STRING_REGEX.exec(value);
   if (!match) {
-    return false;
+    return null;
   }
 
   const year = Number(match[1]);
@@ -86,20 +57,43 @@ export const isValidDateString = (value: string): boolean => {
   const day = Number(match[3]);
 
   if (month < 1 || month > 12 || day < 1 || day > 31) {
-    return false;
+    return null;
   }
 
   const utcDate = new Date(Date.UTC(year, month - 1, day));
-  return (
-    utcDate.getUTCFullYear() === year &&
-    utcDate.getUTCMonth() === month - 1 &&
-    utcDate.getUTCDate() === day
-  );
+  if (
+    utcDate.getUTCFullYear() !== year ||
+    utcDate.getUTCMonth() !== month - 1 ||
+    utcDate.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  return { year, month, day };
 };
+
+const parseDateParts = (dateStr: string): DateParts => {
+  const parts = tryParseDateParts(dateStr);
+  if (!parts) {
+    throw new Error(`Invalid YYYY-MM-DD date string: ${dateStr}`);
+  }
+  return parts;
+};
+
+const getWeekdayLabelFromParts = ({ year, month, day }: DateParts): KstWeekdayLabel => {
+  const dayIndex = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  const label = WEEKDAY_LABELS[dayIndex];
+  if (!label) {
+    throw new Error(`Unexpected weekday index: ${dayIndex}`);
+  }
+  return label;
+};
+
+export const isValidDateString = (value: string): boolean => tryParseDateParts(value) !== null;
 
 export const getKstDateString = (date: Date = new Date()): string => {
   const { year, month, day } = getKstParts(date);
-  return `${String(year).padStart(4, "0")}-${pad2(month)}-${pad2(day)}`;
+  return formatDateParts(year, month, day);
 };
 
 export const getKstMonthString = (date: Date = new Date()): string => {
@@ -120,7 +114,11 @@ export const getKstYearMonth = (date: Date = new Date()): { year: number; month:
 export const addDaysKst = (dateStr: string, days: number): string => {
   const { year, month, day } = parseDateParts(dateStr);
   const shifted = new Date(Date.UTC(year, month - 1, day) + days * MS_PER_DAY);
-  return `${String(shifted.getUTCFullYear()).padStart(4, "0")}-${pad2(shifted.getUTCMonth() + 1)}-${pad2(shifted.getUTCDate())}`;
+  return formatDateParts(
+    shifted.getUTCFullYear(),
+    shifted.getUTCMonth() + 1,
+    shifted.getUTCDate(),
+  );
 };
 
 export const getKstWeekDates = (baseDate: Date = new Date()): string[] => {
@@ -148,19 +146,13 @@ export const shiftYearMonth = (
 };
 
 export const getKstWeekdayLabel = (dateStr: string): KstWeekdayLabel => {
-  const { year, month, day } = parseDateParts(dateStr);
-  const dayIndex = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-  const label = WEEKDAY_LABELS[dayIndex];
-  if (!label) {
-    throw new Error(`Unexpected weekday index: ${dayIndex}`);
-  }
-  return label;
+  return getWeekdayLabelFromParts(parseDateParts(dateStr));
 };
 
 export const formatKoreanDateLabel = (dateStr: string): string => {
-  const { month, day } = parseDateParts(dateStr);
-  const weekday = getKstWeekdayLabel(dateStr);
-  return `${pad2(month)}월 ${pad2(day)}일 (${weekday})`;
+  const parts = parseDateParts(dateStr);
+  const weekday = getWeekdayLabelFromParts(parts);
+  return `${pad2(parts.month)}월 ${pad2(parts.day)}일 (${weekday})`;
 };
 
 export const formatKstUpdatedTime = (date: Date | string): string => {

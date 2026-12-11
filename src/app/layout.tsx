@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Noto_Sans_KR } from "next/font/google";
+import localFont from "next/font/local";
 import type { AppNavItem } from "@/components/layout/nav-types";
 import { AppShell } from "@/components/layout/app-shell";
 import { FavoritesManagerSheet } from "@/features/favorites/components/favorites-manager-sheet";
 import "./globals.css";
 
-const notoSansKr = Noto_Sans_KR({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-noto-sans-kr",
+const pretendard = localFont({
+  src: "./fonts/PretendardVariable.woff2",
   display: "swap",
+  weight: "45 920",
+  variable: "--font-pretendard",
 });
 
 const APP_NAV_ITEMS: readonly AppNavItem[] = [
@@ -31,14 +31,7 @@ type RootLayoutProps = {
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="ko" className={notoSansKr.variable}>
-      <head>
-        <link
-          rel="stylesheet"
-          crossOrigin="anonymous"
-          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
-        />
-      </head>
+    <html lang="ko" className={pretendard.variable}>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <AppShell
           navItems={APP_NAV_ITEMS}
