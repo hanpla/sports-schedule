@@ -58,6 +58,13 @@ const chunkArray = <T>(items: T[], chunkSize: number): T[][] => {
   return chunks;
 };
 
+const staleScheduledRegressionCondition = sql`${matches.status} IN ('LIVE', 'FINISHED') AND excluded.status = 'SCHEDULED' AND excluded.start_time <= now()`;
+
+const guardedHomeScore = sql`CASE WHEN ${staleScheduledRegressionCondition} THEN ${matches.homeScore} ELSE excluded.home_score END`;
+const guardedAwayScore = sql`CASE WHEN ${staleScheduledRegressionCondition} THEN ${matches.awayScore} ELSE excluded.away_score END`;
+const guardedStatus = sql`CASE WHEN ${staleScheduledRegressionCondition} THEN ${matches.status} ELSE excluded.status END`;
+const guardedStatusDetail = sql`CASE WHEN ${staleScheduledRegressionCondition} THEN ${matches.statusDetail} ELSE excluded.status_detail END`;
+
 const updateLeagueLogos = async (
   logoUpdates: LeagueLogoUpdate[],
 ): Promise<void> => {
@@ -121,10 +128,10 @@ export const upsertMatchesResult = async (
           awayTeamId: sql`excluded.away_team_id`,
           awayTeamName: sql`excluded.away_team_name`,
           awayTeamLogo: sql`excluded.away_team_logo`,
-          homeScore: sql`excluded.home_score`,
-          awayScore: sql`excluded.away_score`,
-          status: sql`excluded.status`,
-          statusDetail: sql`excluded.status_detail`,
+          homeScore: guardedHomeScore,
+          awayScore: guardedAwayScore,
+          status: guardedStatus,
+          statusDetail: guardedStatusDetail,
           startTime: sql`excluded.start_time`,
           matchDateKst: sql`excluded.match_date_kst`,
           matchMonthKst: sql`excluded.match_month_kst`,
@@ -141,8 +148,8 @@ export const upsertMatchesResult = async (
           excluded.league_code, excluded.season, excluded.round,
           excluded.home_team_id, excluded.home_team_name, excluded.home_team_logo,
           excluded.away_team_id, excluded.away_team_name, excluded.away_team_logo,
-          excluded.home_score, excluded.away_score, excluded.status,
-          excluded.status_detail, excluded.start_time, excluded.match_date_kst,
+          ${guardedHomeScore}, ${guardedAwayScore}, ${guardedStatus},
+          ${guardedStatusDetail}, excluded.start_time, excluded.match_date_kst,
           excluded.match_month_kst
         )`,
       })
