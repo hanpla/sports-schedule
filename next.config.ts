@@ -17,6 +17,10 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "cdn.pandascore.co",
       },
+      {
+        protocol: "https",
+        hostname: "cdn-api.pandascore.co",
+      },
     ],
   },
 };

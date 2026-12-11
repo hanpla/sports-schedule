@@ -19,7 +19,7 @@ const LEAGUE_FILTER_ORDER_BY_SPORT: Record<
   readonly LeagueFilterValue[]
 > = {
   football: ["all", "epl", "laliga", "bundesliga", "ucl"],
-  lol: ["all", "lck", "msi", "ewc", "worlds"],
+  lol: ["all", "lck", "fst", "msi", "ewc", "worlds"],
 };
 
 const NAV_ARIA_LABEL_BY_SPORT: Record<Sport, string> = {

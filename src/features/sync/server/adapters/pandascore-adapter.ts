@@ -15,7 +15,7 @@ import type {
 import { fetchJsonWithRetry, toLogoUpdates } from "../fetch-json";
 
 const PANDASCORE_API_BASE_URL = "https://api.pandascore.co";
-const PANDASCORE_LEAGUE_IDS = ["293", "300", "5262", "297"] as const;
+const PANDASCORE_LEAGUE_IDS = ["293", "5369", "300", "5262", "297"] as const;
 const PER_PAGE = 100;
 const MAX_SEASON_PAGES = 10;
 const MAX_RANGE_PAGES = 3;
@@ -328,7 +328,7 @@ const fetchLeagueSeasonPages = async (
 };
 
 /**
- * Concurrently fetches full-year LoL matches for LCK, MSI, EWC, and Worlds from PandaScore.
+ * Concurrently fetches full-year LoL matches for LCK, First Stand, MSI, EWC, and Worlds from PandaScore.
  */
 export const fetchLolSeasonMatches = async (
   year: number = getKstYearMonth().year,
@@ -359,7 +359,7 @@ export const fetchLolSeasonMatches = async (
 };
 
 /**
- * Fetches LoL matches across LCK, MSI, EWC, and Worlds within [fromIso, toIso].
+ * Fetches LoL matches across LCK, First Stand, MSI, EWC, and Worlds within [fromIso, toIso].
  */
 export const fetchLolRangeMatches = async (
   fromIso: string,
@@ -392,7 +392,7 @@ export const fetchLolRangeMatches = async (
 };
 
 /**
- * Fetches currently running LoL matches across LCK, MSI, EWC, and Worlds.
+ * Fetches currently running LoL matches across LCK, First Stand, MSI, EWC, and Worlds.
  */
 export const fetchLolRunningMatches = async (): Promise<AdapterFetchResult> => {
   const leagueFilter = PANDASCORE_LEAGUE_IDS.join(",");

@@ -16,6 +16,7 @@ export const LEAGUE_CODES = [
   "bundesliga",
   "ucl",
   "lck",
+  "fst",
   "msi",
   "ewc",
   "worlds",
@@ -112,6 +113,16 @@ export const LEAGUE_BY_CODE: Record<LeagueCode, LeagueMeta> = {
     priority: 12,
     hasExternalLogo: true,
   },
+  fst: {
+    code: "fst",
+    sport: "lol",
+    name: "퍼스트 스탠드",
+    shortName: "FST",
+    provider: "pandascore",
+    externalLeagueId: "5369",
+    priority: 13,
+    hasExternalLogo: true,
+  },
   lck: {
     code: "lck",
     sport: "lol",
@@ -141,6 +152,7 @@ export const LEAGUES: readonly LeagueMeta[] = [
   LEAGUE_BY_CODE.bundesliga,
   LEAGUE_BY_CODE.worlds,
   LEAGUE_BY_CODE.msi,
+  LEAGUE_BY_CODE.fst,
   LEAGUE_BY_CODE.lck,
   LEAGUE_BY_CODE.ewc,
 ];
@@ -155,6 +167,7 @@ export const LEAGUES_BY_SPORT: Record<Sport, readonly LeagueMeta[]> = {
   lol: [
     LEAGUE_BY_CODE.worlds,
     LEAGUE_BY_CODE.msi,
+    LEAGUE_BY_CODE.fst,
     LEAGUE_BY_CODE.lck,
     LEAGUE_BY_CODE.ewc,
   ],
@@ -169,6 +182,7 @@ export const FOOTBALL_COMPETITION_CODE_MAP: Record<string, LeagueCode> = {
 
 export const PANDASCORE_LEAGUE_ID_MAP: Record<string, LeagueCode> = {
   "293": "lck",
+  "5369": "fst",
   "300": "msi",
   "5262": "ewc",
   "297": "worlds",

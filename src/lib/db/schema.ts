@@ -32,6 +32,7 @@ export const LEAGUE_CODE_VALUES = [
   "bundesliga",
   "ucl",
   "lck",
+  "fst",
   "msi",
   "ewc",
   "worlds",
