@@ -94,7 +94,7 @@ SELECT cron.schedule(
       )
     ),
     body := '{}'::jsonb,
-    timeout_milliseconds := 30000
+    timeout_milliseconds := 55000
   );
   $$
 );
@@ -117,16 +117,16 @@ SELECT cron.schedule(
       )
     ),
     body := '{}'::jsonb,
-    timeout_milliseconds := 15000
+    timeout_milliseconds := 45000
   );
   $$
 );
 
 -- 4.3 Live score & match status sync
--- Schedule: */5 * * * * (Every 5 minutes, UTC & KST)
+-- Schedule: 1-59/5 * * * * (Every 5 minutes staggered by 1 minute: :01, :06, ..., :56, UTC & KST)
 SELECT cron.schedule(
   'sports-sync-live',
-  '*/5 * * * *',
+  '1-59/5 * * * *',
   $cron$
   DO $$
   BEGIN
@@ -151,7 +151,7 @@ SELECT cron.schedule(
           )
         ),
         body := '{}'::jsonb,
-        timeout_milliseconds := 15000
+        timeout_milliseconds := 45000
       );
     END IF;
   END
