@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { io } from "next/cache";
+import { cacheLife } from "next/cache";
 import { LolMonthView } from "@/features/matches/components/lol-month-view";
 import {
   getLolMonthMatches,
   getNearestMatchHint,
 } from "@/features/matches/queries";
+import type { LeagueFilterValue } from "@/features/matches/types";
 import { parseLeagueFilterForSport } from "@/features/matches/utils";
 import {
   formatKstMonthString,
@@ -38,64 +39,57 @@ const getSingleParam = (
   return value;
 };
 
-const parseYearParam = (
-  raw: string | undefined,
-  fallbackYear: number,
-): number => {
+const parseOptionalYearParam = (raw: string | undefined): number | undefined => {
   if (!raw || !/^\d{4}$/.test(raw.trim())) {
-    return fallbackYear;
+    return undefined;
   }
 
   const parsed = Number.parseInt(raw.trim(), 10);
   if (!Number.isInteger(parsed) || parsed < MIN_YEAR || parsed > MAX_YEAR) {
-    return fallbackYear;
+    return undefined;
   }
 
   return parsed;
 };
 
-const parseMonthParam = (
-  raw: string | undefined,
-  fallbackMonth: number,
-): number => {
+const parseOptionalMonthParam = (raw: string | undefined): number | undefined => {
   if (!raw || !/^\d{1,2}$/.test(raw.trim())) {
-    return fallbackMonth;
+    return undefined;
   }
 
   const parsed = Number.parseInt(raw.trim(), 10);
   if (!Number.isInteger(parsed) || parsed < 1 || parsed > 12) {
-    return fallbackMonth;
+    return undefined;
   }
 
   return parsed;
 };
 
-async function LolMonthContent({
-  searchParams,
+async function CachedLolMonthContent({
+  requestedYear,
+  requestedMonth,
+  selectedLeague,
 }: {
-  searchParams: Promise<SearchParamRecord>;
+  requestedYear: number | undefined;
+  requestedMonth: number | undefined;
+  selectedLeague: LeagueFilterValue;
 }) {
-  const resolved = await searchParams;
-  await io();
+  "use cache";
 
   const now = new Date();
   const todayKst = getKstDateString(now);
   const todayMonthKst = getKstMonthString(now);
   const currentKst = getKstYearMonth(now);
 
-  const selectedYear = parseYearParam(
-    getSingleParam(resolved.year),
-    currentKst.year,
-  );
-  const selectedMonth = parseMonthParam(
-    getSingleParam(resolved.month),
-    currentKst.month,
-  );
+  const selectedYear = requestedYear ?? currentKst.year;
+  const selectedMonth = requestedMonth ?? currentKst.month;
   const selectedMonthKst = formatKstMonthString(selectedYear, selectedMonth);
-  const selectedLeague = parseLeagueFilterForSport(
-    "lol",
-    getSingleParam(resolved.league),
-  );
+
+  if (selectedMonthKst < todayMonthKst) {
+    cacheLife("days");
+  } else {
+    cacheLife({ stale: 300, revalidate: 600, expire: 86400 });
+  }
 
   const monthMatches = await getLolMonthMatches(
     selectedMonthKst,
@@ -129,6 +123,30 @@ async function LolMonthContent({
       todayKst={todayKst}
       selectedLeague={selectedLeague}
       nearestMatchHint={nearestMatchHint}
+    />
+  );
+}
+
+async function LolMonthContent({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParamRecord>;
+}) {
+  const resolved = await searchParams;
+  const requestedYear = parseOptionalYearParam(getSingleParam(resolved.year));
+  const requestedMonth = parseOptionalMonthParam(
+    getSingleParam(resolved.month),
+  );
+  const selectedLeague = parseLeagueFilterForSport(
+    "lol",
+    getSingleParam(resolved.league),
+  );
+
+  return (
+    <CachedLolMonthContent
+      requestedYear={requestedYear}
+      requestedMonth={requestedMonth}
+      selectedLeague={selectedLeague}
     />
   );
 }

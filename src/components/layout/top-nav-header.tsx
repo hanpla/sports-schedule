@@ -22,6 +22,7 @@ export function TopNavHeader({ navItems, actions }: TopNavHeaderProps) {
         <div className="flex min-w-0 items-center gap-4 sm:gap-7">
           <Link
             href="/"
+            prefetch={true}
             className="shrink-0 rounded-sm text-[15px] font-bold tracking-tight text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             스포츠 일정
@@ -39,6 +40,7 @@ export function TopNavHeader({ navItems, actions }: TopNavHeaderProps) {
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      prefetch={true}
                       aria-current={isActive ? "page" : undefined}
                       className={cn(
                         "relative inline-flex h-14 shrink-0 items-center px-2 text-sm whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-2.5",

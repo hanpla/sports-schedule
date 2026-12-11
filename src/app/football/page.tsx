@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { io } from "next/cache";
+import { cacheLife } from "next/cache";
 import { FootballDayView } from "@/features/matches/components/football-day-view";
 import {
   getFootballDayMatches,
   getFootballMonthCalendar,
   getNearestMatchHint,
 } from "@/features/matches/queries";
+import type { LeagueFilterValue } from "@/features/matches/types";
 import { parseLeagueFilterForSport } from "@/features/matches/utils";
 import {
   getKstDateString,
@@ -34,20 +35,28 @@ const getSingleParam = (
   value: string | string[] | undefined,
 ): string | undefined => (Array.isArray(value) ? value[0] : value);
 
-async function FootballDayContent({ searchParams }: FootballPageProps) {
-  const resolved = await searchParams;
-  await io();
+async function CachedFootballDayContent({
+  requestedDate,
+  selectedLeague,
+}: {
+  requestedDate: string | undefined;
+  selectedLeague: LeagueFilterValue;
+}) {
+  "use cache";
+
   const now = new Date();
   const todayKst = getKstDateString(now);
   const todayMonthKst = getKstMonthString(now);
 
-  const rawDate = getSingleParam(resolved.date);
-  const selectedDate =
-    rawDate && isValidDateString(rawDate) ? rawDate : todayKst;
+  const selectedDate = requestedDate ?? todayKst;
   const selectedMonthKst = selectedDate.slice(0, 7);
 
-  const rawLeague = getSingleParam(resolved.league);
-  const selectedLeague = parseLeagueFilterForSport("football", rawLeague);
+  if (selectedDate < todayKst) {
+    cacheLife("days");
+  } else {
+    cacheLife({ stale: 300, revalidate: 600, expire: 86400 });
+  }
+
   const leagueFilter = selectedLeague === "all" ? undefined : selectedLeague;
 
   const [dayMatches, calendarByDate] = await Promise.all([
@@ -73,6 +82,24 @@ async function FootballDayContent({ searchParams }: FootballPageProps) {
       initialMatches={filteredMatches}
       calendarByDate={calendarByDate}
       nearestMatchHint={nearestMatchHint}
+    />
+  );
+}
+
+async function FootballDayContent({ searchParams }: FootballPageProps) {
+  const resolved = await searchParams;
+  const rawDate = getSingleParam(resolved.date);
+  const requestedDate =
+    rawDate && isValidDateString(rawDate) ? rawDate : undefined;
+  const selectedLeague = parseLeagueFilterForSport(
+    "football",
+    getSingleParam(resolved.league),
+  );
+
+  return (
+    <CachedFootballDayContent
+      requestedDate={requestedDate}
+      selectedLeague={selectedLeague}
     />
   );
 }
