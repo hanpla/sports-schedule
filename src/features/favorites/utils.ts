@@ -52,6 +52,27 @@ export const isMatchFavorited = (
   );
 };
 
+/** Determine whether a match belongs to any favorited league or team using O(1) Set lookups. */
+export const isMatchFavoritedWithSets = (
+  match: {
+    sport: Sport;
+    leagueCode: LeagueCode;
+    homeTeamId: string;
+    awayTeamId: string;
+  },
+  leagueSet: ReadonlySet<LeagueCode>,
+  teamKeySet: ReadonlySet<string>,
+): boolean => {
+  if (leagueSet.has(match.leagueCode)) {
+    return true;
+  }
+
+  return (
+    teamKeySet.has(makeTeamKey(match.sport, match.homeTeamId)) ||
+    teamKeySet.has(makeTeamKey(match.sport, match.awayTeamId))
+  );
+};
+
 /** Return whether the user has saved at least one league or team favorite. */
 export const hasAnyFavorites = (favorites: FavoritesStorage): boolean =>
   favorites.leagueCodes.length > 0 || favorites.teamKeys.length > 0;

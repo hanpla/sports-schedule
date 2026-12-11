@@ -1,11 +1,13 @@
 "use client";
 
-import type { MouseEvent } from "react";
+import { memo, type MouseEvent } from "react";
 import { Star } from "lucide-react";
 import type { LeagueCode, Sport } from "@/lib/db/schema";
 import { LEAGUE_BY_CODE } from "@/features/matches/constants";
 import { cn } from "@/lib/utils";
-import { useFavorites } from "../hooks/use-favorites";
+import { useIsFavorite } from "../hooks/use-favorites";
+import { toggleLeagueFavorite, toggleTeamFavorite } from "../store";
+import { makeTeamKey } from "../utils";
 
 type FavoriteToggleTarget =
   | {
@@ -28,16 +30,17 @@ export type FavoriteToggleButtonProps = FavoriteToggleTarget & {
 };
 
 /** Compact accessible star button for toggling a league or team favorite. */
-export function FavoriteToggleButton(props: FavoriteToggleButtonProps) {
+export const FavoriteToggleButton = memo(function FavoriteToggleButton(
+  props: FavoriteToggleButtonProps,
+) {
   const { size = "sm", shouldRevealOnGroupHover = false, className } = props;
-  const { isHydrated, isLeagueFavorite, isTeamFavorite, toggleLeague, toggleTeam } =
-    useFavorites();
 
-  const isActive =
-    isHydrated &&
-    (props.kind === "league"
-      ? isLeagueFavorite(props.leagueCode)
-      : isTeamFavorite(props.sport, props.externalTeamId));
+  const key =
+    props.kind === "league"
+      ? `league:${props.leagueCode}`
+      : `team:${makeTeamKey(props.sport, props.externalTeamId)}`;
+
+  const isActive = useIsFavorite(key);
 
   const targetName =
     props.kind === "league"
@@ -50,11 +53,11 @@ export function FavoriteToggleButton(props: FavoriteToggleButtonProps) {
     event.stopPropagation();
 
     if (props.kind === "league") {
-      toggleLeague(props.leagueCode);
+      toggleLeagueFavorite(props.leagueCode);
       return;
     }
 
-    toggleTeam(props.sport, props.externalTeamId, props.teamName);
+    toggleTeamFavorite(props.sport, props.externalTeamId, props.teamName);
   };
 
   return (
@@ -84,4 +87,4 @@ export function FavoriteToggleButton(props: FavoriteToggleButtonProps) {
       />
     </button>
   );
-}
+});

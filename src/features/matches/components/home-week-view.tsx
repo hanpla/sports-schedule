@@ -4,7 +4,7 @@ import { useId, useMemo, useState } from "react";
 import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
 import { useFavorites } from "@/features/favorites/hooks/use-favorites";
-import { isMatchFavorited } from "@/features/favorites/utils";
+import { isMatchFavoritedWithSets } from "@/features/favorites/utils";
 import { formatKoreanDateLabel } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import { useLivePolling } from "../hooks/use-live-polling";
@@ -37,7 +37,7 @@ export function HomeWeekView({
 
   const { matches, lastPolledAtIso, isPolling, hasActiveLiveTracking } =
     useLivePolling(initialMatches);
-  const { favorites, isHydrated, hasFavorites } = useFavorites();
+  const { leagueSet, teamKeySet, isHydrated, hasFavorites } = useFavorites();
 
   const isFavoritesActive = isHydrated && hasFavorites;
   const isFavoritesOnly = isFavoritesActive && viewOverride !== "all";
@@ -45,9 +45,11 @@ export function HomeWeekView({
   const visibleMatches = useMemo(
     () =>
       isFavoritesOnly
-        ? matches.filter((match) => isMatchFavorited(match, favorites))
+        ? matches.filter((match) =>
+            isMatchFavoritedWithSets(match, leagueSet, teamKeySet),
+          )
         : matches,
-    [favorites, isFavoritesOnly, matches],
+    [isFavoritesOnly, leagueSet, matches, teamKeySet],
   );
 
   const liveMatches = useMemo(

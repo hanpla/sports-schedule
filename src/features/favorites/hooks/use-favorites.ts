@@ -4,25 +4,32 @@ import { useCallback, useSyncExternalStore } from "react";
 import type { LeagueCode, Sport } from "@/lib/db/schema";
 import {
   clearAllFavorites,
+  type FavoriteSets,
+  getFavoriteSets,
   getFavoritesServerSnapshot,
   getFavoritesSnapshot,
   getTeamLabelsServerSnapshot,
   getTeamLabelsSnapshot,
+  isFavoriteKeyActive,
   removeLeagueFavorite,
   removeTeamFavorite,
+  subscribeFavoriteKey,
   subscribeFavorites,
   toggleLeagueFavorite,
   toggleTeamFavorite,
 } from "../store";
-import {
-  getFavoritesCount,
-  hasAnyFavorites,
-  makeTeamKey,
-} from "../utils";
+import { getFavoritesCount, hasAnyFavorites, makeTeamKey } from "../utils";
+
+const EMPTY_FAVORITE_SETS: FavoriteSets = {
+  leagueSet: new Set<LeagueCode>(),
+  teamKeySet: new Set<string>(),
+};
 
 const subscribeHydrationNoop = (): (() => void) => () => {};
 const getHydratedClientSnapshot = (): boolean => true;
 const getHydratedServerSnapshot = (): boolean => false;
+const getFavoriteSetsServerSnapshot = (): FavoriteSets => EMPTY_FAVORITE_SETS;
+const getIsFavoriteServerSnapshot = (): boolean => false;
 
 /** Subscribe to client localStorage favorites with hydration-safe SSR defaults. */
 export const useFavorites = () => {
@@ -38,6 +45,12 @@ export const useFavorites = () => {
     getTeamLabelsServerSnapshot,
   );
 
+  const { leagueSet, teamKeySet } = useSyncExternalStore(
+    subscribeFavorites,
+    getFavoriteSets,
+    getFavoriteSetsServerSnapshot,
+  );
+
   const isHydrated = useSyncExternalStore(
     subscribeHydrationNoop,
     getHydratedClientSnapshot,
@@ -48,20 +61,21 @@ export const useFavorites = () => {
   const totalCount = getFavoritesCount(favorites);
 
   const isLeagueFavorite = useCallback(
-    (leagueCode: LeagueCode): boolean =>
-      favorites.leagueCodes.includes(leagueCode),
-    [favorites.leagueCodes],
+    (leagueCode: LeagueCode): boolean => leagueSet.has(leagueCode),
+    [leagueSet],
   );
 
   const isTeamFavorite = useCallback(
     (sport: Sport, externalTeamId: string): boolean =>
-      favorites.teamKeys.includes(makeTeamKey(sport, externalTeamId)),
-    [favorites.teamKeys],
+      teamKeySet.has(makeTeamKey(sport, externalTeamId)),
+    [teamKeySet],
   );
 
   return {
     favorites,
     teamLabels,
+    leagueSet,
+    teamKeySet,
     isHydrated,
     hasFavorites,
     totalCount,
@@ -73,4 +87,19 @@ export const useFavorites = () => {
     removeTeam: removeTeamFavorite,
     clearAll: clearAllFavorites,
   };
+};
+
+/** Subscribe selectively to a single favorite key ("league:<code>" or "team:<sport>:<id>"). */
+export const useIsFavorite = (key: string): boolean => {
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeFavoriteKey(key, listener),
+    [key],
+  );
+  const getSnapshot = useCallback(() => isFavoriteKeyActive(key), [key]);
+
+  return useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getIsFavoriteServerSnapshot,
+  );
 };
