@@ -153,3 +153,26 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+.calendar-popover {
+  margin: auto;
+  padding: 0;
+}
+
+.calendar-popover::backdrop {
+  background-color: rgb(20 20 19 / 0.2);
+}
+
+@supports (position-area: block-end) {
+  .calendar-popover {
+    inset: auto;
+    margin-block: 0.375rem;
+    margin-inline: 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+
+  .calendar-popover::backdrop {
+    background-color: transparent;
+  }
+}

@@ -1,6 +1,6 @@
 import { MatchRowSkeleton } from "@/features/matches/components/match-row-skeleton";
 
-const SKELETON_DAY_CELLS = Array.from({ length: 12 }, (_, index) => index);
+const SKELETON_DAY_CELLS = Array.from({ length: 7 }, (_, index) => index);
 const SKELETON_TABS = Array.from({ length: 5 }, (_, index) => index);
 const SKELETON_GROUPS = [0, 1] as const;
 const SKELETON_ROWS = [0, 1] as const;
@@ -21,13 +21,17 @@ export function FootballDaySkeleton() {
             <div className="h-8 w-40 animate-pulse rounded-md bg-surface-muted motion-reduce:animate-none" />
             <div className="h-7 w-12 animate-pulse rounded-md bg-surface-muted motion-reduce:animate-none" />
           </div>
-          <div className="flex items-center gap-1 overflow-hidden border-t border-border-subtle pt-2.5">
-            {SKELETON_DAY_CELLS.map((cell) => (
-              <div
-                key={cell}
-                className="h-14 w-11 shrink-0 animate-pulse rounded-md bg-surface-muted motion-reduce:animate-none"
-              />
-            ))}
+          <div className="flex items-center gap-1 border-t border-border-subtle pt-2.5 sm:gap-1.5">
+            <div className="h-14 w-7 shrink-0 animate-pulse rounded-md bg-surface-muted motion-reduce:animate-none sm:w-8" />
+            <div className="grid flex-1 grid-cols-7 gap-1 sm:gap-1.5">
+              {SKELETON_DAY_CELLS.map((cell) => (
+                <div
+                  key={cell}
+                  className="h-14 animate-pulse rounded-md bg-surface-muted motion-reduce:animate-none"
+                />
+              ))}
+            </div>
+            <div className="h-14 w-7 shrink-0 animate-pulse rounded-md bg-surface-muted motion-reduce:animate-none sm:w-8" />
           </div>
         </div>
 

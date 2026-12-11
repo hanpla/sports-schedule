@@ -1,19 +1,19 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import {
+  addDaysKst,
   formatKstMonthString,
-  getDaysInMonth,
+  getKstSundayWeekDates,
   getKstWeekdayLabel,
-  shiftYearMonth,
 } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import type {
   FootballCalendarDaySummary,
   LeagueFilterValue,
 } from "../types";
+import { MonthCalendarPopover } from "./month-calendar-popover";
 
 export type DayStripProps = {
   selectedDate: string;
@@ -27,105 +27,31 @@ const buildFootballHref = (
   league: LeagueFilterValue,
 ): string => `/football?date=${date}&league=${league}`;
 
-const pad2 = (value: number): string => String(value).padStart(2, "0");
-
-/** Monthly horizontal day selector with match-presence dots and month navigation. */
+/** Weekly 7-day selector with a monthly calendar popover and week navigation. */
 export function DayStrip({
   selectedDate,
   todayKst,
   selectedLeague,
   calendarByDate,
 }: DayStripProps) {
-  const stripRef = useRef<HTMLDivElement | null>(null);
-  const selectedCellRef = useRef<HTMLAnchorElement | null>(null);
-  const hasInitializedScrollRef = useRef(false);
-
   const selectedYear = Number(selectedDate.slice(0, 4));
   const selectedMonth = Number(selectedDate.slice(5, 7));
   const selectedMonthStr = formatKstMonthString(selectedYear, selectedMonth);
-  const todayMonthStr = todayKst.slice(0, 7);
-  const daysInMonth = getDaysInMonth(selectedYear, selectedMonth);
-
-  const prevYearMonth = shiftYearMonth(selectedYear, selectedMonth, -1);
-  const prevMonthStr = formatKstMonthString(
-    prevYearMonth.year,
-    prevYearMonth.month,
-  );
-  const prevTargetDate =
-    prevMonthStr === todayMonthStr ? todayKst : `${prevMonthStr}-01`;
-
-  const nextYearMonth = shiftYearMonth(selectedYear, selectedMonth, 1);
-  const nextMonthStr = formatKstMonthString(
-    nextYearMonth.year,
-    nextYearMonth.month,
-  );
-  const nextTargetDate =
-    nextMonthStr === todayMonthStr ? todayKst : `${nextMonthStr}-01`;
-
   const isTodaySelected = selectedDate === todayKst;
 
-  useEffect(() => {
-    const container = stripRef.current;
-    const selectedEl = selectedCellRef.current;
-    if (!container || !selectedEl) {
-      return;
-    }
-
-    const containerRect = container.getBoundingClientRect();
-    const cellRect = selectedEl.getBoundingClientRect();
-    const isInitialMount = !hasInitializedScrollRef.current;
-    hasInitializedScrollRef.current = true;
-
-    const isFullyVisible =
-      cellRect.left >= containerRect.left &&
-      cellRect.right <= containerRect.right;
-    if (!isInitialMount && isFullyVisible) {
-      return;
-    }
-
-    const targetLeft =
-      container.scrollLeft +
-      (cellRect.left - containerRect.left) -
-      (container.clientWidth - cellRect.width) / 2;
-
-    const prefersReducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    container.scrollTo({
-      left: Math.max(0, targetLeft),
-      behavior: isInitialMount || prefersReducedMotion ? "auto" : "smooth",
-    });
-  }, [selectedDate]);
-
-  const days = Array.from({ length: daysInMonth }, (_, index) => index + 1);
+  const weekDates = getKstSundayWeekDates(selectedDate);
+  const prevWeekDate = addDaysKst(selectedDate, -7);
+  const nextWeekDate = addDaysKst(selectedDate, 7);
 
   return (
     <div className="p-3 sm:p-3.5">
       <div className="flex items-center justify-between gap-2 pb-2.5">
-        <div className="inline-flex items-center gap-0.5 rounded-md border border-border bg-surface p-0.5">
-          <Link
-            href={buildFootballHref(prevTargetDate, selectedLeague)}
-            scroll={false}
-            aria-label={`이전 달 (${prevYearMonth.year}년 ${prevYearMonth.month}월)`}
-            className="inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
-          >
-            <ChevronLeft className="size-4" aria-hidden="true" />
-          </Link>
-
-          <span className="min-w-[5.75rem] px-1.5 text-center text-sm font-bold text-foreground tabular-nums">
-            {selectedYear}년 {selectedMonth}월
-          </span>
-
-          <Link
-            href={buildFootballHref(nextTargetDate, selectedLeague)}
-            scroll={false}
-            aria-label={`다음 달 (${nextYearMonth.year}년 ${nextYearMonth.month}월)`}
-            className="inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
-          >
-            <ChevronRight className="size-4" aria-hidden="true" />
-          </Link>
-        </div>
+        <MonthCalendarPopover
+          selectedDate={selectedDate}
+          todayKst={todayKst}
+          selectedLeague={selectedLeague}
+          calendarByDate={calendarByDate}
+        />
 
         <div className="flex items-center gap-3">
           <div className="hidden items-center gap-2.5 text-[11px] text-muted-foreground sm:flex">
@@ -166,101 +92,127 @@ export function DayStrip({
         </div>
       </div>
 
-      <div
-        ref={stripRef}
-        role="region"
-        aria-label={`${selectedYear}년 ${selectedMonth}월 일별 목록`}
-        className="no-scrollbar flex items-center gap-1 overflow-x-auto border-t border-border-subtle pt-2.5"
-      >
-        {days.map((day) => {
-          const dateStr = `${selectedMonthStr}-${pad2(day)}`;
-          const weekday = getKstWeekdayLabel(dateStr);
-          const isSelected = dateStr === selectedDate;
-          const isToday = dateStr === todayKst;
-          const summary = calendarByDate[dateStr];
-          const matchCount = summary?.count ?? 0;
-          const hasLive = summary?.hasLive ?? false;
-          const hasMatches = matchCount > 0;
+      <div className="flex items-center gap-1 border-t border-border-subtle pt-2.5 sm:gap-1.5">
+        <Link
+          href={buildFootballHref(prevWeekDate, selectedLeague)}
+          scroll={false}
+          aria-label="이전 주로 이동"
+          className="inline-flex h-14 w-7 shrink-0 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:w-8"
+        >
+          <ChevronLeft className="size-4" aria-hidden="true" />
+        </Link>
 
-          const weekdayColorClass = isSelected
-            ? weekday === "일"
-              ? "text-rose-200"
-              : weekday === "토"
-                ? "text-sky-200"
-                : "text-primary-foreground/75"
-            : !hasMatches
-              ? "text-muted-foreground"
-              : weekday === "일"
-                ? "text-rose-700"
+        <div
+          role="region"
+          aria-label={`${selectedYear}년 ${selectedMonth}월 주간 일별 목록`}
+          className="grid min-w-0 flex-1 grid-cols-7 gap-1 sm:gap-1.5"
+        >
+          {weekDates.map((dateStr) => {
+            const dayMonth = Number(dateStr.slice(5, 7));
+            const dayNumber = Number(dateStr.slice(8, 10));
+            const isOtherMonth = dateStr.slice(0, 7) !== selectedMonthStr;
+            const displayDay = isOtherMonth
+              ? `${dayMonth}/${dayNumber}`
+              : String(dayNumber);
+
+            const weekday = getKstWeekdayLabel(dateStr);
+            const isSelected = dateStr === selectedDate;
+            const isToday = dateStr === todayKst;
+            const summary = calendarByDate[dateStr];
+            const matchCount = summary?.count ?? 0;
+            const hasLive = summary?.hasLive ?? false;
+            const hasMatches = matchCount > 0;
+
+            const weekdayColorClass = isSelected
+              ? weekday === "일"
+                ? "text-rose-200"
                 : weekday === "토"
-                  ? "text-sky-700"
-                  : "text-muted-foreground";
+                  ? "text-sky-200"
+                  : "text-primary-foreground/75"
+              : !hasMatches
+                ? "text-muted-foreground"
+                : weekday === "일"
+                  ? "text-rose-700"
+                  : weekday === "토"
+                    ? "text-sky-700"
+                    : "text-muted-foreground";
 
-          const dayLabel = `${selectedMonth}월 ${day}일 (${weekday})${isToday ? ", 오늘" : ""}${
-            hasLive
-              ? `, 진행 중 경기 포함 ${matchCount}경기`
-              : hasMatches
-                ? `, ${matchCount}경기`
-                : ", 예정된 경기 없음"
-          }`;
+            const dayLabel = `${dayMonth}월 ${dayNumber}일 (${weekday})${isToday ? ", 오늘" : ""}${
+              hasLive
+                ? `, 진행 중 경기 포함 ${matchCount}경기`
+                : hasMatches
+                  ? `, ${matchCount}경기`
+                  : ", 예정된 경기 없음"
+            }`;
 
-          return (
-            <Link
-              key={dateStr}
-              ref={isSelected ? selectedCellRef : undefined}
-              href={buildFootballHref(dateStr, selectedLeague)}
-              scroll={false}
-              aria-current={isSelected ? "date" : undefined}
-              aria-label={dayLabel}
-              className={cn(
-                "flex w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md border py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-                isSelected
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : isToday
-                    ? "border-foreground/40 bg-surface hover:bg-surface-subtle"
-                    : hasMatches
-                      ? "border-transparent bg-surface hover:bg-surface-subtle"
-                      : "border-transparent bg-transparent hover:bg-surface-subtle/60",
-              )}
-            >
-              <span
+            return (
+              <Link
+                key={dateStr}
+                href={buildFootballHref(dateStr, selectedLeague)}
+                scroll={false}
+                aria-current={isSelected ? "date" : undefined}
+                aria-label={dayLabel}
                 className={cn(
-                  "text-[11px] leading-none font-medium",
-                  weekdayColorClass,
-                )}
-              >
-                {weekday}
-              </span>
-              <span
-                className={cn(
-                  "tabular-nums text-sm leading-tight",
+                  "flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
                   isSelected
-                    ? "font-bold text-primary-foreground"
-                    : hasMatches
-                      ? "font-semibold text-foreground"
-                      : "font-normal text-muted-foreground",
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : isToday
+                      ? "border-foreground/40 bg-surface hover:bg-surface-subtle"
+                      : hasMatches
+                        ? "border-transparent bg-surface hover:bg-surface-subtle"
+                        : "border-transparent bg-transparent hover:bg-surface-subtle/60",
+                  isOtherMonth && !isSelected && "opacity-75",
                 )}
               >
-                {day}
-              </span>
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "mt-0.5 size-1.5 rounded-full",
-                  hasLive
-                    ? isSelected
-                      ? "bg-rose-400"
-                      : "bg-live"
-                    : hasMatches
+                <span
+                  className={cn(
+                    "text-[11px] leading-none font-medium",
+                    weekdayColorClass,
+                  )}
+                >
+                  {weekday}
+                </span>
+                <span
+                  className={cn(
+                    "whitespace-nowrap tabular-nums leading-tight",
+                    isOtherMonth ? "text-xs sm:text-sm" : "text-sm",
+                    isSelected
+                      ? "font-bold text-primary-foreground"
+                      : hasMatches
+                        ? "font-semibold text-foreground"
+                        : "font-normal text-muted-foreground",
+                  )}
+                >
+                  {displayDay}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "mt-0.5 size-1.5 rounded-full",
+                    hasLive
                       ? isSelected
-                        ? "bg-emerald-400"
-                        : "bg-football"
-                      : "bg-transparent",
-                )}
-              />
-            </Link>
-          );
-        })}
+                        ? "bg-rose-400"
+                        : "bg-live"
+                      : hasMatches
+                        ? isSelected
+                          ? "bg-emerald-400"
+                          : "bg-football"
+                        : "bg-transparent",
+                  )}
+                />
+              </Link>
+            );
+          })}
+        </div>
+
+        <Link
+          href={buildFootballHref(nextWeekDate, selectedLeague)}
+          scroll={false}
+          aria-label="다음 주로 이동"
+          className="inline-flex h-14 w-7 shrink-0 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:w-8"
+        >
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </Link>
       </div>
     </div>
   );
