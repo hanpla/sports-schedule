@@ -2,7 +2,7 @@
 
 import { FavoriteToggleButton } from "@/features/favorites/components/favorite-toggle-button";
 import type { LeagueMatchGroup } from "../utils";
-import { LeagueEmblem } from "./league-emblem";
+import { LeagueEmblem } from "./emblem";
 import { MatchRow } from "./match-row";
 
 export type MatchLeagueGroupProps = {

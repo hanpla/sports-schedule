@@ -15,7 +15,7 @@ import type {
 } from "../types";
 import { getLatestUpdatedAtIso, groupMatchesByDate } from "../utils";
 import { FreshnessIndicator } from "./freshness-indicator";
-import { LolLeagueTabs } from "./lol-league-tabs";
+import { LeagueTabs } from "./league-tabs";
 import { MatchRow } from "./match-row";
 import { MonthTabs } from "./month-tabs";
 
@@ -142,10 +142,12 @@ export function LolMonthView({
           />
         </div>
         <div className="border-t border-border-subtle px-3 py-2 sm:px-3.5">
-          <LolLeagueTabs
-            selectedYear={selectedYear}
-            selectedMonth={selectedMonth}
+          <LeagueTabs
+            sport="lol"
             selectedLeague={selectedLeague}
+            buildHref={(league) =>
+              `/lol?year=${selectedYear}&month=${selectedMonth}&league=${league}`
+            }
           />
         </div>
       </section>

@@ -15,7 +15,7 @@ import type {
 } from "../types";
 import { getLatestUpdatedAtIso, groupMatchesByLeague } from "../utils";
 import { DayStrip } from "./day-strip";
-import { FootballLeagueTabs } from "./football-league-tabs";
+import { LeagueTabs } from "./league-tabs";
 import { FreshnessIndicator } from "./freshness-indicator";
 import { MatchLeagueGroup } from "./match-league-group";
 
@@ -86,9 +86,10 @@ export function FootballDayView({
         />
 
         <div className="border-t border-border-subtle px-3 py-2 sm:px-3.5">
-          <FootballLeagueTabs
-            selectedDate={selectedDate}
+          <LeagueTabs
+            sport="football"
             selectedLeague={selectedLeague}
+            buildHref={(league) => `/football?date=${selectedDate}&league=${league}`}
           />
         </div>
       </section>

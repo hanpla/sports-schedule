@@ -1,11 +1,11 @@
 "use client";
 
+import { memo } from "react";
 import { FavoriteToggleButton } from "@/features/favorites/components/favorite-toggle-button";
 import { getKstTimeString, getKstWeekdayLabel } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import type { MatchCardItem } from "../types";
-import { LeagueEmblem } from "./league-emblem";
-import { TeamEmblem } from "./team-emblem";
+import { LeagueEmblem, TeamEmblem } from "./emblem";
 
 export type MatchRowProps = {
   match: MatchCardItem;
@@ -19,8 +19,21 @@ const formatCompactKstDate = (matchDateKst: string): string => {
   return `${monthDay} (${weekday})`;
 };
 
+const getScoreToneClass = (
+  isTeamWinner: boolean,
+  isOpponentWinner: boolean,
+): string => {
+  if (isTeamWinner) {
+    return "font-bold text-foreground";
+  }
+  if (isOpponentWinner) {
+    return "font-normal text-muted-foreground";
+  }
+  return "font-semibold text-foreground";
+};
+
 /** High-density editorial 1-row scoreboard item designed to live inside a divided panel. */
-export function MatchRow({
+export const MatchRow = memo(function MatchRow({
   match,
   shouldShowDate = false,
   shouldShowLeague = false,
@@ -46,6 +59,13 @@ export function MatchRow({
   const compactDate = shouldShowDate
     ? formatCompactKstDate(match.matchDateKst)
     : null;
+  const statusLabel = isPostponed
+    ? "연기"
+    : isCanceled
+      ? "취소"
+      : isFinished
+        ? "종료"
+        : null;
 
   const homeNameClass = isHomeWinner
     ? "font-bold text-foreground"
@@ -59,61 +79,6 @@ export function MatchRow({
       ? "font-normal text-muted-foreground"
       : "font-medium text-foreground";
 
-  const renderDesktopSubline = () => {
-    if (compactDate) {
-      if (isPostponed) {
-        return (
-          <span className="block truncate tabular-nums text-[11px] text-muted-foreground">
-            {compactDate} · <span className="font-medium text-amber-800">연기</span>
-          </span>
-        );
-      }
-      if (isCanceled) {
-        return (
-          <span className="block truncate tabular-nums text-[11px] text-muted-foreground">
-            {compactDate} · 취소
-          </span>
-        );
-      }
-      if (isFinished) {
-        return (
-          <span className="block truncate tabular-nums text-[11px] text-muted-foreground">
-            {compactDate} · 종료
-          </span>
-        );
-      }
-      return (
-        <span className="block truncate tabular-nums text-[11px] text-muted-foreground">
-          {compactDate}
-        </span>
-      );
-    }
-
-    if (isPostponed) {
-      return (
-        <span className="block truncate tabular-nums text-[11px] font-medium text-amber-800">
-          연기
-        </span>
-      );
-    }
-    if (isCanceled) {
-      return (
-        <span className="block truncate tabular-nums text-[11px] text-muted-foreground">
-          취소
-        </span>
-      );
-    }
-    if (isFinished) {
-      return (
-        <span className="block truncate tabular-nums text-[11px] text-muted-foreground">
-          종료
-        </span>
-      );
-    }
-
-    return null;
-  };
-
   return (
     <div
       className={cn(
@@ -122,154 +87,12 @@ export function MatchRow({
           "border-l-2 border-l-live bg-live-surface/35 hover:bg-live-surface/55",
       )}
     >
-      {/* Mobile layout */}
-      <div className="sm:hidden">
-        <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
-          <div className="flex min-w-0 items-center gap-1.5">
-            {isLive ? (
-              <span className="inline-flex items-center gap-1 font-semibold text-live">
-                <span
-                  className="size-1.5 animate-pulse rounded-full bg-live motion-reduce:animate-none"
-                  aria-hidden="true"
-                />
-                LIVE{match.statusDetail ? ` · ${match.statusDetail}` : ""}
-              </span>
-            ) : (
-              <>
-                <time
-                  dateTime={match.startTimeIso}
-                  className={cn(
-                    "tabular-nums font-medium",
-                    isCanceled
-                      ? "text-muted-foreground line-through"
-                      : isFinished
-                        ? "text-muted-foreground"
-                        : "text-foreground",
-                  )}
-                >
-                  {compactDate ? `${compactDate} · ${kickoffTime}` : kickoffTime}
-                </time>
-                {isPostponed ? (
-                  <span className="font-medium text-amber-800">연기</span>
-                ) : isCanceled ? (
-                  <span className="text-muted-foreground line-through">취소</span>
-                ) : isFinished ? (
-                  <span className="text-muted-foreground">종료</span>
-                ) : null}
-              </>
-            )}
-          </div>
-
-          {shouldShowLeague ? (
-            <div className="flex min-w-0 items-center gap-1 text-muted-foreground">
-              <LeagueEmblem
-                leagueCode={match.leagueCode}
-                leagueName={match.leagueName}
-                logoUrl={match.leagueLogoUrl}
-                size={14}
-              />
-              <span className="truncate">
-                {match.round
-                  ? `${match.leagueName} · ${match.round}`
-                  : match.leagueName}
-              </span>
-            </div>
-          ) : match.round ? (
-            <span className="truncate text-muted-foreground">{match.round}</span>
-          ) : null}
-        </div>
-
-        <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5">
-          <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2">
-            <TeamEmblem
-              name={match.homeTeamName}
-              logoUrl={match.homeTeamLogo}
-              size={20}
-            />
-            <span className={cn("truncate text-[13px]", homeNameClass)}>
-              {match.homeTeamName}
-            </span>
-            {!isHomeTbd ? (
-              <FavoriteToggleButton
-                kind="team"
-                sport={match.sport}
-                externalTeamId={match.homeTeamId}
-                teamName={match.homeTeamName}
-                size="sm"
-                shouldRevealOnGroupHover
-              />
-            ) : null}
-          </div>
-
-          <div className="col-start-1 row-start-2 flex min-w-0 items-center gap-2">
-            <TeamEmblem
-              name={match.awayTeamName}
-              logoUrl={match.awayTeamLogo}
-              size={20}
-            />
-            <span className={cn("truncate text-[13px]", awayNameClass)}>
-              {match.awayTeamName}
-            </span>
-            {!isAwayTbd ? (
-              <FavoriteToggleButton
-                kind="team"
-                sport={match.sport}
-                externalTeamId={match.awayTeamId}
-                teamName={match.awayTeamName}
-                size="sm"
-                shouldRevealOnGroupHover
-              />
-            ) : null}
-          </div>
-
-          <div className="col-start-2 row-start-1 row-span-2 flex flex-col items-end justify-center gap-1.5 tabular-nums">
-            {hasNumericScore ? (
-              <>
-                <span
-                  className={cn(
-                    "text-sm leading-5",
-                    isLive
-                      ? "font-bold text-live"
-                      : isHomeWinner
-                        ? "font-bold text-foreground"
-                        : isAwayWinner
-                          ? "font-normal text-muted-foreground"
-                          : "font-semibold text-foreground",
-                  )}
-                >
-                  {match.homeScore}
-                </span>
-                <span
-                  className={cn(
-                    "text-sm leading-5",
-                    isLive
-                      ? "font-bold text-live"
-                      : isAwayWinner
-                        ? "font-bold text-foreground"
-                        : isHomeWinner
-                          ? "font-normal text-muted-foreground"
-                          : "font-semibold text-foreground",
-                  )}
-                >
-                  {match.awayScore}
-                </span>
-              </>
-            ) : (
-              <span className="text-[11px] font-medium text-muted-foreground">
-                vs
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Desktop layout */}
-      <div className="hidden sm:grid sm:grid-cols-[100px_1fr_76px_1fr_112px] sm:items-center sm:gap-x-3">
-        {/* Col 1: Time / Live status */}
-        <div className="min-w-0">
+      <div className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[100px_1fr_76px_1fr_112px] sm:gap-y-0">
+        {/* Cell 1: Time / Live status */}
+        <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-1.5 text-[11px] sm:block">
           {isLive ? (
             <>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-live">
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold text-live sm:gap-1.5 sm:font-bold">
                 <span
                   className="size-1.5 animate-pulse rounded-full bg-live motion-reduce:animate-none"
                   aria-hidden="true"
@@ -277,7 +100,8 @@ export function MatchRow({
                 LIVE
               </span>
               {match.statusDetail ? (
-                <span className="block truncate text-[11px] font-medium text-live/90 tabular-nums">
+                <span className="truncate font-semibold text-live tabular-nums sm:block sm:font-medium sm:text-live/90">
+                  <span className="sm:hidden">· </span>
                   {match.statusDetail}
                 </span>
               ) : null}
@@ -287,23 +111,99 @@ export function MatchRow({
               <time
                 dateTime={match.startTimeIso}
                 className={cn(
-                  "block tabular-nums text-[13px] leading-tight",
+                  "shrink-0 whitespace-nowrap tabular-nums font-medium sm:block sm:text-[13px] sm:leading-tight",
                   isCanceled
-                    ? "font-medium text-muted-foreground line-through"
+                    ? "text-muted-foreground line-through"
                     : isFinished
-                      ? "font-medium text-muted-foreground"
-                      : "font-semibold text-foreground",
+                      ? "text-muted-foreground"
+                      : "text-foreground sm:font-semibold",
                 )}
               >
+                {compactDate ? (
+                  <span className="sm:hidden">{compactDate} · </span>
+                ) : null}
                 {kickoffTime}
               </time>
-              {renderDesktopSubline()}
+              {compactDate || statusLabel ? (
+                <span
+                  className={cn(
+                    "truncate tabular-nums text-[11px] text-muted-foreground sm:block",
+                    !statusLabel && "hidden sm:block",
+                  )}
+                >
+                  {compactDate ? (
+                    <span className="hidden sm:inline">{compactDate}</span>
+                  ) : null}
+                  {compactDate && statusLabel ? (
+                    <span className="hidden sm:inline"> · </span>
+                  ) : null}
+                  {statusLabel ? (
+                    <span
+                      className={cn(
+                        isPostponed && "font-medium text-amber-800",
+                        isCanceled && "line-through sm:no-underline",
+                      )}
+                    >
+                      {statusLabel}
+                    </span>
+                  ) : null}
+                </span>
+              ) : null}
             </>
           )}
         </div>
 
-        {/* Col 2: Home Team (right-aligned) */}
-        <div className="flex min-w-0 items-center justify-end gap-2">
+        {/* Cell 2: Meta / League */}
+        {shouldShowLeague || match.round ? (
+          <div className="col-start-2 col-span-2 row-start-1 flex min-w-0 items-center justify-end gap-1 text-right sm:col-start-5 sm:col-span-1 sm:row-start-1 sm:gap-1.5">
+            {shouldShowLeague ? (
+              <>
+                <LeagueEmblem
+                  leagueCode={match.leagueCode}
+                  leagueName={match.leagueName}
+                  logoUrl={match.leagueLogoUrl}
+                  size={15}
+                />
+                <span
+                  className="truncate text-[11px] text-muted-foreground sm:font-medium"
+                  title={
+                    match.round
+                      ? `${match.leagueName} · ${match.round}`
+                      : match.leagueName
+                  }
+                >
+                  {match.leagueName}
+                  {match.round ? (
+                    <span className="sm:hidden"> · {match.round}</span>
+                  ) : null}
+                </span>
+              </>
+            ) : (
+              <span
+                className="truncate text-[11px] text-muted-foreground"
+                title={match.round ?? undefined}
+              >
+                {match.round}
+              </span>
+            )}
+          </div>
+        ) : null}
+
+        {/* Cell 3: Home Team */}
+        <div className="col-start-1 col-span-2 row-start-2 flex min-w-0 items-center gap-2 sm:col-start-2 sm:col-span-1 sm:row-start-1 sm:flex-row-reverse">
+          <TeamEmblem
+            name={match.homeTeamName}
+            logoUrl={match.homeTeamLogo}
+            size={20}
+          />
+          <span
+            className={cn(
+              "truncate text-[13px] sm:text-right sm:text-[13.5px]",
+              homeNameClass,
+            )}
+          >
+            {match.homeTeamName}
+          </span>
           {!isHomeTbd ? (
             <FavoriteToggleButton
               kind="team"
@@ -314,69 +214,66 @@ export function MatchRow({
               shouldRevealOnGroupHover
             />
           ) : null}
-          <span className={cn("truncate text-right text-[13.5px]", homeNameClass)}>
-            {match.homeTeamName}
-          </span>
-          <TeamEmblem
-            name={match.homeTeamName}
-            logoUrl={match.homeTeamLogo}
-            size={20}
-          />
         </div>
 
-        {/* Col 3: Center Score / vs */}
-        <div className="flex items-center justify-center tabular-nums">
+        {/* Cell 4: Score / vs */}
+        <div className="col-start-3 row-start-2 row-span-2 flex flex-col items-end justify-center gap-1.5 tabular-nums sm:col-start-3 sm:row-start-1 sm:row-span-1 sm:flex-row sm:items-center sm:justify-center sm:gap-0">
           {hasNumericScore ? (
             isLive ? (
-              <span className="inline-flex items-center gap-1 rounded border border-live-border bg-live-surface px-2 py-0.5 text-sm font-bold text-live">
-                <span>{match.homeScore}</span>
-                <span aria-hidden="true">:</span>
-                <span>{match.awayScore}</span>
+              <span className="flex flex-col items-end gap-1.5 text-sm font-bold text-live sm:inline-flex sm:flex-row sm:items-center sm:gap-1 sm:rounded sm:border sm:border-live-border sm:bg-live-surface sm:px-2 sm:py-0.5">
+                <span className="leading-5 sm:leading-normal">
+                  {match.homeScore}
+                </span>
+                <span aria-hidden="true" className="hidden sm:inline">
+                  :
+                </span>
+                <span className="leading-5 sm:leading-normal">
+                  {match.awayScore}
+                </span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 text-[15px]">
+              <span className="flex flex-col items-end gap-1.5 text-sm sm:inline-flex sm:flex-row sm:items-center sm:gap-1.5 sm:text-[15px]">
                 <span
-                  className={
-                    isHomeWinner
-                      ? "font-bold text-foreground"
-                      : isAwayWinner
-                        ? "font-normal text-muted-foreground"
-                        : "font-semibold text-foreground"
-                  }
+                  className={cn(
+                    "leading-5 sm:leading-normal",
+                    getScoreToneClass(isHomeWinner, isAwayWinner),
+                  )}
                 >
                   {match.homeScore}
                 </span>
-                <span aria-hidden="true" className="text-xs text-muted-foreground/60">
+                <span
+                  aria-hidden="true"
+                  className="hidden text-xs text-muted-foreground/60 sm:inline"
+                >
                   :
                 </span>
                 <span
-                  className={
-                    isAwayWinner
-                      ? "font-bold text-foreground"
-                      : isHomeWinner
-                        ? "font-normal text-muted-foreground"
-                        : "font-semibold text-foreground"
-                  }
+                  className={cn(
+                    "leading-5 sm:leading-normal",
+                    getScoreToneClass(isAwayWinner, isHomeWinner),
+                  )}
                 >
                   {match.awayScore}
                 </span>
               </span>
             )
           ) : (
-            <span className="text-xs font-medium text-muted-foreground">
+            <span className="text-[11px] font-medium text-muted-foreground sm:text-xs">
               vs
             </span>
           )}
         </div>
 
-        {/* Col 4: Away Team (left-aligned) */}
-        <div className="flex min-w-0 items-center justify-start gap-2">
+        {/* Cell 5: Away Team */}
+        <div className="col-start-1 col-span-2 row-start-3 flex min-w-0 items-center justify-start gap-2 sm:col-start-4 sm:col-span-1 sm:row-start-1">
           <TeamEmblem
             name={match.awayTeamName}
             logoUrl={match.awayTeamLogo}
             size={20}
           />
-          <span className={cn("truncate text-[13.5px]", awayNameClass)}>
+          <span
+            className={cn("truncate text-[13px] sm:text-[13.5px]", awayNameClass)}
+          >
             {match.awayTeamName}
           </span>
           {!isAwayTbd ? (
@@ -390,38 +287,7 @@ export function MatchRow({
             />
           ) : null}
         </div>
-
-        {/* Col 5: Right Meta */}
-        <div className="flex min-w-0 items-center justify-end gap-1.5 text-right">
-          {shouldShowLeague ? (
-            <>
-              <LeagueEmblem
-                leagueCode={match.leagueCode}
-                leagueName={match.leagueName}
-                logoUrl={match.leagueLogoUrl}
-                size={15}
-              />
-              <span
-                className="truncate text-[11px] font-medium text-muted-foreground"
-                title={
-                  match.round
-                    ? `${match.leagueName} · ${match.round}`
-                    : match.leagueName
-                }
-              >
-                {match.leagueName}
-              </span>
-            </>
-          ) : match.round ? (
-            <span
-              className="truncate text-[11px] text-muted-foreground"
-              title={match.round}
-            >
-              {match.round}
-            </span>
-          ) : null}
-        </div>
       </div>
     </div>
   );
-}
+});
