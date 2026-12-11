@@ -1,8 +1,8 @@
 export const KST_TIME_ZONE = "Asia/Seoul";
 
-const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"] as const;
+export const KST_WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"] as const;
 
-export type KstWeekdayLabel = (typeof WEEKDAY_LABELS)[number];
+export type KstWeekdayLabel = (typeof KST_WEEKDAY_LABELS)[number];
 
 type DateParts = {
   year: number;
@@ -82,7 +82,7 @@ const parseDateParts = (dateStr: string): DateParts => {
 
 const getWeekdayLabelFromParts = ({ year, month, day }: DateParts): KstWeekdayLabel => {
   const dayIndex = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-  const label = WEEKDAY_LABELS[dayIndex];
+  const label = KST_WEEKDAY_LABELS[dayIndex];
   if (!label) {
     throw new Error(`Unexpected weekday index: ${dayIndex}`);
   }
@@ -119,6 +119,16 @@ export const addDaysKst = (dateStr: string, days: number): string => {
     shifted.getUTCMonth() + 1,
     shifted.getUTCDate(),
   );
+};
+
+export const getKstWeekdayIndex = (dateStr: string): number => {
+  const { year, month, day } = parseDateParts(dateStr);
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+};
+
+export const getKstSundayWeekDates = (dateStr: string): string[] => {
+  const sunday = addDaysKst(dateStr, -getKstWeekdayIndex(dateStr));
+  return Array.from({ length: 7 }, (_, index) => addDaysKst(sunday, index));
 };
 
 export const getKstWeekDates = (baseDate: Date = new Date()): string[] => {

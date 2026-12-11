@@ -7,11 +7,15 @@ import {
   getFootballMonthCalendar,
   getNearestMatchHint,
 } from "@/features/matches/queries";
-import type { LeagueFilterValue } from "@/features/matches/types";
+import type {
+  FootballCalendarDaySummary,
+  LeagueFilterValue,
+} from "@/features/matches/types";
 import { parseLeagueFilterForSport } from "@/features/matches/utils";
 import {
   getKstDateString,
   getKstMonthString,
+  getKstSundayWeekDates,
   isValidDateString,
 } from "@/lib/date";
 import { FootballDaySkeleton } from "./loading";
@@ -58,11 +62,24 @@ async function CachedFootballDayContent({
   }
 
   const leagueFilter = selectedLeague === "all" ? undefined : selectedLeague;
+  const weekDates = getKstSundayWeekDates(selectedDate);
+  const calendarMonths = Array.from(
+    new Set([selectedMonthKst, ...weekDates.map((date) => date.slice(0, 7))]),
+  );
 
-  const [dayMatches, calendarByDate] = await Promise.all([
+  const [dayMatches, monthCalendars] = await Promise.all([
     getFootballDayMatches(selectedDate, todayKst),
-    getFootballMonthCalendar(selectedMonthKst, todayMonthKst, leagueFilter),
+    Promise.all(
+      calendarMonths.map((month) =>
+        getFootballMonthCalendar(month, todayMonthKst, leagueFilter),
+      ),
+    ),
   ]);
+
+  const calendarByDate: Record<string, FootballCalendarDaySummary> = {};
+  for (const monthCalendar of monthCalendars) {
+    Object.assign(calendarByDate, monthCalendar);
+  }
 
   const filteredMatches =
     selectedLeague === "all"
