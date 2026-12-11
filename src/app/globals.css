@@ -206,16 +206,11 @@
     inset 0 0 16px color-mix(in srgb, var(--lol) 10%, transparent);
   pointer-events: none;
   opacity: 0;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .match-card-arrived::after {
-    animation: match-card-highlight 1.6s ease-out forwards;
-  }
+  animation: match-card-highlight 1.6s ease-out forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .match-card-arrived::after {
-    opacity: 0.9;
+    animation-duration: 1.2s;
   }
 }

@@ -12,9 +12,22 @@ type UseScrollToTodayParams = {
 const TOP_SAFE_OFFSET_PX = 80;
 const BOTTOM_SAFE_OFFSET_PX = 24;
 const TOP_ANCHOR_RATIO = 0.45;
-const SCROLL_IDLE_TIMEOUT_MS = 120;
-const INITIAL_SCROLL_WAIT_MS = 160;
+const STICKY_HEADER_HEIGHT_PX = 56;
+const DEFAULT_SCROLL_DURATION_MS = 550;
+const REDUCED_SCROLL_DURATION_MS = 320;
+const MIN_SCROLL_DISTANCE_PX = 2;
 const HIGHLIGHT_DURATION_MS = 1800;
+const USER_SCROLL_KEYS = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+  " ",
+]);
+
+const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3;
 
 const findTargetMatchDate = (
   dates: readonly string[],
@@ -45,58 +58,98 @@ const isElementComfortablyInViewport = (element: HTMLElement): boolean => {
   );
 };
 
-const scrollIntoViewAsync = (
+const animateScrollToElement = (
   element: HTMLElement,
-  options: ScrollIntoViewOptions,
+  durationMs: number,
   signal: AbortSignal,
-): Promise<void> => {
+): Promise<boolean> => {
   if (signal.aborted) {
-    return Promise.resolve();
+    return Promise.resolve(false);
   }
 
-  const result: unknown = element.scrollIntoView(options);
-  if (result instanceof Promise) {
-    return result.then(() => undefined);
+  const root = document.scrollingElement ?? document.documentElement;
+  const startTop = root.scrollTop;
+  const rect = element.getBoundingClientRect();
+  const absoluteElementTop = startTop + rect.top;
+  const rawTargetTop =
+    absoluteElementTop +
+    rect.height / 2 -
+    window.innerHeight / 2 -
+    STICKY_HEADER_HEIGHT_PX / 2;
+  const maxScrollTop = Math.max(0, root.scrollHeight - window.innerHeight);
+  const targetTop = Math.max(0, Math.min(rawTargetTop, maxScrollTop));
+  const distance = targetTop - startTop;
+
+  if (Math.abs(distance) <= MIN_SCROLL_DISTANCE_PX) {
+    root.scrollTop = targetTop;
+    return Promise.resolve(true);
   }
 
-  return new Promise<void>((resolve) => {
+  return new Promise<boolean>((resolve) => {
+    let rafId: number | null = null;
     let isSettled = false;
-    let idleTimerId: number | null = null;
 
     const cleanup = () => {
-      window.removeEventListener("scrollend", handleFinish);
-      window.removeEventListener("scroll", handleScroll);
-      signal.removeEventListener("abort", handleFinish);
-      if (idleTimerId !== null) {
-        window.clearTimeout(idleTimerId);
-        idleTimerId = null;
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
       }
+      signal.removeEventListener("abort", handleInterrupt);
+      window.removeEventListener("wheel", handleInterrupt);
+      window.removeEventListener("touchstart", handleInterrupt);
+      window.removeEventListener("pointerdown", handleInterrupt);
+      window.removeEventListener("keydown", handleKeyDown);
     };
 
-    const handleFinish = () => {
+    const finish = (didComplete: boolean) => {
       if (isSettled) {
         return;
       }
       isSettled = true;
       cleanup();
-      resolve();
+      resolve(didComplete);
     };
 
-    const resetIdleTimer = (delayMs: number) => {
-      if (idleTimerId !== null) {
-        window.clearTimeout(idleTimerId);
+    const handleInterrupt = () => {
+      finish(false);
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (USER_SCROLL_KEYS.has(event.key)) {
+        finish(false);
       }
-      idleTimerId = window.setTimeout(handleFinish, delayMs);
     };
 
-    const handleScroll = () => {
-      resetIdleTimer(SCROLL_IDLE_TIMEOUT_MS);
+    signal.addEventListener("abort", handleInterrupt, { once: true });
+    window.addEventListener("wheel", handleInterrupt, { passive: true });
+    window.addEventListener("touchstart", handleInterrupt, { passive: true });
+    window.addEventListener("pointerdown", handleInterrupt, { passive: true });
+    window.addEventListener("keydown", handleKeyDown);
+
+    const startTime = performance.now();
+
+    const step = (currentTime: number) => {
+      if (isSettled || signal.aborted) {
+        finish(false);
+        return;
+      }
+
+      const progress =
+        durationMs <= 0
+          ? 1
+          : Math.max(0, Math.min((currentTime - startTime) / durationMs, 1));
+
+      root.scrollTop = startTop + distance * easeOutCubic(progress);
+
+      if (progress < 1) {
+        rafId = window.requestAnimationFrame(step);
+        return;
+      }
+
+      finish(true);
     };
 
-    window.addEventListener("scrollend", handleFinish, { once: true });
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    signal.addEventListener("abort", handleFinish, { once: true });
-    resetIdleTimer(INITIAL_SCROLL_WAIT_MS);
+    rafId = window.requestAnimationFrame(step);
   });
 };
 
@@ -136,54 +189,65 @@ export const useScrollToToday = ({
 
     const abortController = new AbortController();
     const scrollId = ++scrollIdRef.current;
+    let outerFrameId: number | null = null;
+    let innerFrameId: number | null = null;
 
-    const frameId = window.requestAnimationFrame(() => {
-      if (abortController.signal.aborted || scrollId !== scrollIdRef.current) {
-        return;
-      }
-
-      const container = containerRef.current;
-      if (!container) {
-        return;
-      }
-
-      const targetSection = container.querySelector<HTMLElement>(
-        `[data-match-date="${targetDate}"]`,
-      );
-      if (!targetSection) {
-        return;
-      }
-
-      scrolledViewKeyRef.current = viewKey;
-
-      if (isElementComfortablyInViewport(targetSection)) {
-        return;
-      }
-
-      const prefersReducedMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-
-      void (async () => {
-        await scrollIntoViewAsync(
-          targetSection,
-          {
-            behavior: prefersReducedMotion ? "auto" : "smooth",
-            block: "center",
-          },
-          abortController.signal,
-        );
-
+    outerFrameId = window.requestAnimationFrame(() => {
+      innerFrameId = window.requestAnimationFrame(() => {
         if (abortController.signal.aborted || scrollId !== scrollIdRef.current) {
           return;
         }
 
-        setHighlightState({ viewKey, date: targetDate });
-      })();
+        const container = containerRef.current;
+        if (!container) {
+          return;
+        }
+
+        const targetSection = container.querySelector<HTMLElement>(
+          `[data-match-date="${targetDate}"]`,
+        );
+        if (!targetSection) {
+          return;
+        }
+
+        scrolledViewKeyRef.current = viewKey;
+
+        if (isElementComfortablyInViewport(targetSection)) {
+          return;
+        }
+
+        const prefersReducedMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        const durationMs = prefersReducedMotion
+          ? REDUCED_SCROLL_DURATION_MS
+          : DEFAULT_SCROLL_DURATION_MS;
+
+        void (async () => {
+          const didComplete = await animateScrollToElement(
+            targetSection,
+            durationMs,
+            abortController.signal,
+          );
+
+          if (
+            didComplete &&
+            !abortController.signal.aborted &&
+            scrollId === scrollIdRef.current
+          ) {
+            setHighlightState({ viewKey, date: targetDate });
+          }
+        })();
+      });
     });
 
     return () => {
-      window.cancelAnimationFrame(frameId);
+      if (outerFrameId !== null) {
+        window.cancelAnimationFrame(outerFrameId);
+      }
+      if (innerFrameId !== null) {
+        window.cancelAnimationFrame(innerFrameId);
+      }
       abortController.abort();
     };
   }, [isCurrentMonth, targetDate, viewKey]);
