@@ -38,6 +38,7 @@ export function DayStrip({
 }: DayStripProps) {
   const stripRef = useRef<HTMLDivElement | null>(null);
   const selectedCellRef = useRef<HTMLAnchorElement | null>(null);
+  const hasInitializedScrollRef = useRef(false);
 
   const selectedYear = Number(selectedDate.slice(0, 4));
   const selectedMonth = Number(selectedDate.slice(5, 7));
@@ -72,6 +73,16 @@ export function DayStrip({
 
     const containerRect = container.getBoundingClientRect();
     const cellRect = selectedEl.getBoundingClientRect();
+    const isInitialMount = !hasInitializedScrollRef.current;
+    hasInitializedScrollRef.current = true;
+
+    const isFullyVisible =
+      cellRect.left >= containerRect.left &&
+      cellRect.right <= containerRect.right;
+    if (!isInitialMount && isFullyVisible) {
+      return;
+    }
+
     const targetLeft =
       container.scrollLeft +
       (cellRect.left - containerRect.left) -
@@ -83,7 +94,7 @@ export function DayStrip({
 
     container.scrollTo({
       left: Math.max(0, targetLeft),
-      behavior: prefersReducedMotion ? "auto" : "smooth",
+      behavior: isInitialMount || prefersReducedMotion ? "auto" : "smooth",
     });
   }, [selectedDate]);
 
@@ -95,6 +106,7 @@ export function DayStrip({
         <div className="inline-flex items-center gap-0.5 rounded-md border border-border bg-surface p-0.5">
           <Link
             href={buildFootballHref(prevTargetDate, selectedLeague)}
+            scroll={false}
             aria-label={`이전 달 (${prevYearMonth.year}년 ${prevYearMonth.month}월)`}
             className="inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
           >
@@ -107,6 +119,7 @@ export function DayStrip({
 
           <Link
             href={buildFootballHref(nextTargetDate, selectedLeague)}
+            scroll={false}
             aria-label={`다음 달 (${nextYearMonth.year}년 ${nextYearMonth.month}월)`}
             className="inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
           >
@@ -144,6 +157,7 @@ export function DayStrip({
           ) : (
             <Link
               href={buildFootballHref(todayKst, selectedLeague)}
+              scroll={false}
               className="inline-flex h-7 items-center rounded-md border border-border bg-surface px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
             >
               오늘
@@ -195,6 +209,7 @@ export function DayStrip({
               key={dateStr}
               ref={isSelected ? selectedCellRef : undefined}
               href={buildFootballHref(dateStr, selectedLeague)}
+              scroll={false}
               aria-current={isSelected ? "date" : undefined}
               aria-label={dayLabel}
               className={cn(
