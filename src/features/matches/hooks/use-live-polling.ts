@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MatchStatus } from "@/lib/db/schema";
 import type { LiveMatchPatch, LiveMatchesResponse, MatchCardItem } from "../types";
-import { LIVE_IMMINENT_WINDOW_MS, isMatchLiveOrImminent, mergeLivePatches } from "../utils";
+import {
+  LIVE_POST_KICKOFF_WINDOW_MS,
+  LIVE_PRE_KICKOFF_WINDOW_MS,
+  isMatchLiveOrImminent,
+  mergeLivePatches,
+} from "../utils";
 
 const DEFAULT_POLL_INTERVAL_MS = 90_000;
 const MAX_WAKEUP_DELAY_MS = 24 * 60 * 60 * 1000;
@@ -65,7 +70,10 @@ const getNextWakeupDelayMs = (matches: MatchCardItem[], nowMs: number): number |
     if (match.status !== "SCHEDULED") continue;
     const startMs = Date.parse(match.startTimeIso);
     if (Number.isNaN(startMs)) continue;
-    for (const delay of [startMs - LIVE_IMMINENT_WINDOW_MS - nowMs, startMs + LIVE_IMMINENT_WINDOW_MS - nowMs]) {
+    for (const delay of [
+      startMs - LIVE_PRE_KICKOFF_WINDOW_MS - nowMs,
+      startMs + LIVE_POST_KICKOFF_WINDOW_MS - nowMs,
+    ]) {
       if (delay > 0 && (nextDelayMs === null || delay < nextDelayMs)) nextDelayMs = delay;
     }
   }
@@ -73,7 +81,7 @@ const getNextWakeupDelayMs = (matches: MatchCardItem[], nowMs: number): number |
 };
 
 /**
- * Conditionally polls `/api/matches/live` when at least one match is LIVE or imminent (+/- 10m),
+ * Conditionally polls `/api/matches/live` when at least one match is LIVE or imminent (-10m / +3h),
  * pausing while the tab is hidden and stopping automatically once all tracked matches finish.
  */
 export const useLivePolling = (
@@ -110,6 +118,7 @@ export const useLivePolling = (
 
   const initialMatchByIdRef = useRef(initialMatchById);
   const hasActiveRef = useRef(hasActiveLiveTracking);
+  const prevHasActiveRef = useRef(hasActiveLiveTracking);
   const shouldPollOnStartRef = useRef(false);
   const controllerRef = useRef<AbortController | null>(null);
   const isInFlightRef = useRef(false);
@@ -179,6 +188,9 @@ export const useLivePolling = (
   }, []);
 
   useEffect(() => {
+    const isActivating = !prevHasActiveRef.current && hasActiveLiveTracking;
+    prevHasActiveRef.current = hasActiveLiveTracking;
+
     if (!hasActiveLiveTracking) {
       shouldPollOnStartRef.current = false;
       controllerRef.current?.abort();
@@ -187,8 +199,9 @@ export const useLivePolling = (
     }
     if (!hasScheduledOrLiveMatches) return;
 
-    if (hasActiveLiveTracking && shouldPollOnStartRef.current) {
+    if (hasActiveLiveTracking && (shouldPollOnStartRef.current || isActivating)) {
       shouldPollOnStartRef.current = false;
+      hasActiveRef.current = hasActiveLiveTracking;
       void pollNow();
     }
 

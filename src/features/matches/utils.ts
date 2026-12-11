@@ -6,11 +6,14 @@ import type {
   MatchCardItem,
 } from "./types";
 
-/** 10-minute window before/after scheduled kickoff for conditional live polling (FR-06). */
-export const LIVE_IMMINENT_WINDOW_MS = 10 * 60 * 1000;
+/** 10-minute window before scheduled kickoff for conditional live polling (FR-06). */
+export const LIVE_PRE_KICKOFF_WINDOW_MS = 10 * 60 * 1000;
+
+/** 3-hour window after scheduled kickoff keeping delayed or rolled-back SCHEDULED matches polling. */
+export const LIVE_POST_KICKOFF_WINDOW_MS = 3 * 60 * 60 * 1000;
 
 /**
- * Returns true if the match is currently LIVE or scheduled within +/- 10 minutes of kickoff.
+ * Returns true if the match is currently LIVE or scheduled within -10m through +3h of kickoff.
  */
 export const isMatchLiveOrImminent = (
   match: Pick<MatchCardItem, "status" | "startTimeIso">,
@@ -29,7 +32,10 @@ export const isMatchLiveOrImminent = (
     return false;
   }
 
-  return Math.abs(nowMs - startMs) <= LIVE_IMMINENT_WINDOW_MS;
+  return (
+    nowMs >= startMs - LIVE_PRE_KICKOFF_WINDOW_MS &&
+    nowMs <= startMs + LIVE_POST_KICKOFF_WINDOW_MS
+  );
 };
 
 /**
