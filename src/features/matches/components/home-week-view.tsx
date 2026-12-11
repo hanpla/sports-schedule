@@ -9,8 +9,6 @@ import { formatKoreanDateLabel } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import { useLivePolling } from "../hooks/use-live-polling";
 import type { MatchCardItem, NearestMatchHint } from "../types";
-import { getLatestUpdatedAtIso } from "../utils";
-import { FreshnessIndicator } from "./freshness-indicator";
 import { HomeSportSection } from "./home-sport-section";
 import { MatchRow } from "./match-row";
 
@@ -35,8 +33,7 @@ export function HomeWeekView({
   const liveHeadingId = useId();
   const [viewOverride, setViewOverride] = useState<ViewOverride>(null);
 
-  const { matches, lastPolledAtIso, isPolling, hasActiveLiveTracking } =
-    useLivePolling(initialMatches);
+  const { matches } = useLivePolling(initialMatches);
   const { leagueSet, teamKeySet, isHydrated, hasFavorites } = useFavorites();
 
   const isFavoritesActive = isHydrated && hasFavorites;
@@ -74,8 +71,6 @@ export function HomeWeekView({
       ? formatKoreanDateLabel(startDate)
       : `${formatKoreanDateLabel(startDate)} – ${formatKoreanDateLabel(endDate)}`;
 
-  const latestUpdatedIso = lastPolledAtIso ?? getLatestUpdatedAtIso(matches);
-
   const handleSelectFavoritesOnly = () => {
     setViewOverride("favorites");
   };
@@ -91,7 +86,7 @@ export function HomeWeekView({
 
   return (
     <div className="space-y-6">
-      {/* Top bar: weekly title + range, freshness indicator, and favorites toggle */}
+      {/* Top bar: weekly title + range and favorites toggle */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
           <h1 className="text-base font-bold tracking-tight text-foreground sm:text-lg">
@@ -102,48 +97,40 @@ export function HomeWeekView({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <FreshnessIndicator
-            latestUpdatedAtIso={latestUpdatedIso}
-            isPolling={isPolling}
-            hasActiveLiveTracking={hasActiveLiveTracking}
-          />
-
-          {isFavoritesActive ? (
-            <div
-              role="group"
-              aria-label="일정 보기 모드"
-              className="inline-flex items-center rounded-md border border-border bg-surface p-0.5"
+        {isFavoritesActive ? (
+          <div
+            role="group"
+            aria-label="일정 보기 모드"
+            className="inline-flex items-center rounded-md border border-border bg-surface p-0.5"
+          >
+            <button
+              type="button"
+              aria-pressed={isFavoritesOnly}
+              onClick={handleSelectFavoritesOnly}
+              className={cn(
+                "rounded px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+                isFavoritesOnly
+                  ? "bg-primary font-semibold text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
             >
-              <button
-                type="button"
-                aria-pressed={isFavoritesOnly}
-                onClick={handleSelectFavoritesOnly}
-                className={cn(
-                  "rounded px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-                  isFavoritesOnly
-                    ? "bg-primary font-semibold text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                내 즐겨찾기
-              </button>
-              <button
-                type="button"
-                aria-pressed={!isFavoritesOnly}
-                onClick={handleSelectAllMatches}
-                className={cn(
-                  "rounded px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-                  !isFavoritesOnly
-                    ? "bg-primary font-semibold text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                전체
-              </button>
-            </div>
-          ) : null}
-        </div>
+              내 즐겨찾기
+            </button>
+            <button
+              type="button"
+              aria-pressed={!isFavoritesOnly}
+              onClick={handleSelectAllMatches}
+              className={cn(
+                "rounded px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+                !isFavoritesOnly
+                  ? "bg-primary font-semibold text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              전체
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {/* 1. LIVE matches highlighted panel */}
@@ -168,9 +155,6 @@ export function HomeWeekView({
                 {liveMatches.length}
               </span>
             </div>
-            <span className="text-[11px] font-medium text-muted-foreground">
-              90초 자동 갱신
-            </span>
           </div>
 
           <div className="divide-y divide-border-subtle">

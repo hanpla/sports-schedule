@@ -14,8 +14,7 @@ import type {
   MatchCardItem,
   NearestMatchHint,
 } from "../types";
-import { getLatestUpdatedAtIso, groupMatchesByDate } from "../utils";
-import { FreshnessIndicator } from "./freshness-indicator";
+import { groupMatchesByDate } from "../utils";
 import { LeagueTabs } from "./league-tabs";
 import { MatchRow } from "./match-row";
 import { MonthTabs } from "./month-tabs";
@@ -91,8 +90,7 @@ export function LolMonthView({
   selectedLeague,
   nearestMatchHint,
 }: LolMonthViewProps) {
-  const { matches, lastPolledAtIso, isPolling, hasActiveLiveTracking } =
-    useLivePolling(initialMatches);
+  const { matches } = useLivePolling(initialMatches);
 
   const dateGroups = useMemo(() => groupMatchesByDate(matches), [matches]);
   const groupDates = useMemo(
@@ -114,8 +112,6 @@ export function LolMonthView({
     () => matches.filter((match) => match.status === "LIVE").length,
     [matches],
   );
-
-  const lastUpdatedIso = lastPolledAtIso ?? getLatestUpdatedAtIso(matches);
 
   const leagueSummaryLabel =
     selectedLeague === "all" ? "전체 리그" : LEAGUE_BY_CODE[selectedLeague].name;
@@ -168,14 +164,6 @@ export function LolMonthView({
             </span>
           ) : null}
         </div>
-
-        {matches.length > 0 ? (
-          <FreshnessIndicator
-            latestUpdatedAtIso={lastUpdatedIso}
-            isPolling={isPolling}
-            hasActiveLiveTracking={hasActiveLiveTracking}
-          />
-        ) : null}
       </div>
 
       {/* Match list or empty state */}

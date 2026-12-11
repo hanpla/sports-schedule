@@ -13,10 +13,9 @@ import type {
   MatchCardItem,
   NearestMatchHint,
 } from "../types";
-import { getLatestUpdatedAtIso, groupMatchesByLeague } from "../utils";
+import { groupMatchesByLeague } from "../utils";
 import { DayStrip } from "./day-strip";
 import { LeagueTabs } from "./league-tabs";
-import { FreshnessIndicator } from "./freshness-indicator";
 import { MatchLeagueGroup } from "./match-league-group";
 
 export type FootballDayViewProps = {
@@ -51,11 +50,8 @@ export function FootballDayView({
   calendarByDate,
   nearestMatchHint,
 }: FootballDayViewProps) {
-  const { matches, lastPolledAtIso, isPolling, hasActiveLiveTracking } =
-    useLivePolling(initialMatches);
+  const { matches } = useLivePolling(initialMatches);
 
-  const latestUpdatedAtIso =
-    lastPolledAtIso ?? getLatestUpdatedAtIso(matches);
   const isTodaySelected = selectedDate === todayKst;
   const liveCount = matches.filter((match) => match.status === "LIVE").length;
   const leagueGroups = useMemo(() => groupMatchesByLeague(matches), [matches]);
@@ -117,14 +113,6 @@ export function FootballDayView({
               </span>
             ) : null}
           </div>
-
-          {matches.length > 0 ? (
-            <FreshnessIndicator
-              latestUpdatedAtIso={latestUpdatedAtIso}
-              isPolling={isPolling}
-              hasActiveLiveTracking={hasActiveLiveTracking}
-            />
-          ) : null}
         </div>
 
         {matches.length > 0 ? (

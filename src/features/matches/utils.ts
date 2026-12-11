@@ -151,26 +151,6 @@ export const groupMatchesByLeague = (
 };
 
 /**
- * Returns the latest `updatedAtIso` across a list of matches, or null if empty.
- */
-export const getLatestUpdatedAtIso = (
-  matches: MatchCardItem[],
-): string | null => {
-  let latestIso: string | null = null;
-  let latestMs = Number.NEGATIVE_INFINITY;
-
-  for (const match of matches) {
-    const parsedMs = Date.parse(match.updatedAtIso);
-    if (!Number.isNaN(parsedMs) && parsedMs > latestMs) {
-      latestMs = parsedMs;
-      latestIso = match.updatedAtIso;
-    }
-  }
-
-  return latestIso;
-};
-
-/**
  * Parses a raw query string league parameter into a valid filter for the given sport.
  */
 export const parseLeagueFilterForSport = (
