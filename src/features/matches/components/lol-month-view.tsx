@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
 import { formatKoreanDateLabel } from "@/lib/date";
+import { cn } from "@/lib/utils";
 import { LEAGUE_BY_CODE } from "../constants";
 import { useLivePolling } from "../hooks/use-live-polling";
 import { useScrollToToday } from "../hooks/use-scroll-to-today";
@@ -102,7 +103,7 @@ export function LolMonthView({
   const isCurrentMonth =
     selectedYear === currentKstYear && selectedMonth === currentKstMonth;
 
-  const { containerRef } = useScrollToToday({
+  const { containerRef, targetDate, highlightedDate } = useScrollToToday({
     isCurrentMonth,
     todayKst,
     dates: groupDates,
@@ -204,13 +205,18 @@ export function LolMonthView({
         <div ref={containerRef} className="space-y-3">
           {dateGroups.map((group) => {
             const isToday = group.date === todayKst;
+            const isNextMatch = !isToday && targetDate === group.date;
+            const isHighlighted = highlightedDate === group.date;
 
             return (
               <section
                 key={group.date}
                 data-match-date={group.date}
                 aria-label={`${formatKoreanDateLabel(group.date)} 경기`}
-                className="scroll-mt-20 overflow-hidden rounded-lg border border-border bg-surface"
+                className={cn(
+                  "scroll-mt-20 overflow-hidden rounded-lg border border-border bg-surface",
+                  isHighlighted && "match-card-arrived",
+                )}
               >
                 <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-surface-subtle/60 px-3.5 py-2 sm:px-4">
                   <div className="flex items-center gap-2">
@@ -220,6 +226,10 @@ export function LolMonthView({
                     {isToday ? (
                       <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
                         오늘
+                      </span>
+                    ) : isNextMatch ? (
+                      <span className="rounded border border-lol/25 bg-lol/10 px-1.5 py-0.5 text-[10px] font-semibold text-lol">
+                        다음 경기
                       </span>
                     ) : null}
                   </div>

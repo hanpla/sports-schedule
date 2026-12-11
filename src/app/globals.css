@@ -176,3 +176,46 @@
     background-color: transparent;
   }
 }
+
+@keyframes match-card-highlight {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.match-card-arrived {
+  position: relative;
+}
+
+.match-card-arrived::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--lol) 60%, transparent),
+    inset 0 0 16px color-mix(in srgb, var(--lol) 10%, transparent);
+  pointer-events: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .match-card-arrived::after {
+    animation: match-card-highlight 1.6s ease-out forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .match-card-arrived::after {
+    opacity: 0.9;
+  }
+}
