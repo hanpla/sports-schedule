@@ -56,7 +56,7 @@ export const matches = pgTable(
     provider: text("provider", { enum: PROVIDER_VALUES }).notNull(),
     sport: text("sport", { enum: SPORT_VALUES }).notNull(),
     externalId: text("external_id").notNull(),
-    leagueCode: text("league_code")
+    leagueCode: text("league_code", { enum: LEAGUE_CODE_VALUES })
       .notNull()
       .references(() => leagues.code),
     season: text("season").notNull(),
@@ -102,6 +102,9 @@ export const matches = pgTable(
       table.startTime,
     ),
     index("idx_matches_status_start").on(table.status, table.startTime),
+    index("idx_matches_live_start")
+      .on(table.startTime)
+      .where(sql`${table.status} = 'LIVE'`),
     index("idx_matches_featured")
       .on(table.isFeatured, table.featuredRank)
       .where(sql`${table.isFeatured} = true`),

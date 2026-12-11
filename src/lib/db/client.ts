@@ -10,9 +10,11 @@ export type DbClient = PostgresJsDatabase<typeof schema>;
 
 declare global {
   var __sportsSchedulePostgresClient: Sql | undefined;
+  var __sportsScheduleDbClient: DbClient | undefined;
 }
 
 let productionClient: Sql | null = null;
+let productionDb: DbClient | null = null;
 
 const createPostgresClient = (): Sql => {
   const { DATABASE_URL } = getServerEnv();
@@ -37,10 +39,21 @@ const getPostgresClient = (): Sql => {
 };
 
 /**
- * Returns the Drizzle ORM database client backed by a pooled postgres.js connection.
+ * Returns the cached Drizzle ORM database client backed by a pooled postgres.js connection.
  * Safe for Supabase Supavisor Transaction Pooler (`prepare: false`).
  */
 export const getDb = (): DbClient => {
-  const client = getPostgresClient();
-  return drizzle(client, { schema });
+  if (process.env.NODE_ENV !== "production") {
+    if (!globalThis.__sportsScheduleDbClient) {
+      globalThis.__sportsScheduleDbClient = drizzle(getPostgresClient(), {
+        schema,
+      });
+    }
+    return globalThis.__sportsScheduleDbClient;
+  }
+
+  if (productionDb === null) {
+    productionDb = drizzle(getPostgresClient(), { schema });
+  }
+  return productionDb;
 };

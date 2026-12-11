@@ -1,49 +1,75 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { z } from "zod";
 import type { MatchStatus } from "@/lib/db/schema";
-import type { LiveMatchPatch, MatchCardItem } from "../types";
-import {
-  LIVE_IMMINENT_WINDOW_MS,
-  isMatchLiveOrImminent,
-  mergeLivePatches,
-} from "../utils";
+import type { LiveMatchPatch, LiveMatchesResponse, MatchCardItem } from "../types";
+import { LIVE_IMMINENT_WINDOW_MS, isMatchLiveOrImminent, mergeLivePatches } from "../utils";
 
 const DEFAULT_POLL_INTERVAL_MS = 90_000;
 const MAX_WAKEUP_DELAY_MS = 24 * 60 * 60 * 1000;
-
-const MATCH_STATUSES = [
+const MATCH_STATUS_VALUES = [
   "SCHEDULED",
   "LIVE",
   "FINISHED",
   "POSTPONED",
   "CANCELED",
 ] as const satisfies readonly MatchStatus[];
+const MATCH_STATUS_SET: ReadonlySet<string> = new Set(MATCH_STATUS_VALUES);
 
-const liveMatchPatchSchema = z.object({
-  id: z.string(),
-  homeScore: z.number().nullable(),
-  awayScore: z.number().nullable(),
-  status: z.enum(MATCH_STATUSES),
-  statusDetail: z.string().nullable(),
-  updatedAtIso: z.string(),
-});
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
 
-const liveMatchesResponseSchema = z.object({
-  matches: z.array(liveMatchPatchSchema),
-  checkedAtIso: z.string(),
-});
+const isMatchStatus = (v: unknown): v is MatchStatus =>
+  typeof v === "string" && MATCH_STATUS_SET.has(v);
 
-type UseLivePollingOptions = {
-  intervalMs?: number;
+const isLiveMatchPatch = (v: unknown): v is LiveMatchPatch =>
+  isRecord(v) &&
+  typeof v.id === "string" &&
+  (v.homeScore === null || (typeof v.homeScore === "number" && Number.isFinite(v.homeScore))) &&
+  (v.awayScore === null || (typeof v.awayScore === "number" && Number.isFinite(v.awayScore))) &&
+  isMatchStatus(v.status) &&
+  (v.statusDetail === null || typeof v.statusDetail === "string") &&
+  typeof v.updatedAtIso === "string";
+
+const parseLiveMatchesResponse = (value: unknown): LiveMatchesResponse | null => {
+  if (!isRecord(value) || !Array.isArray(value.matches) || typeof value.checkedAtIso !== "string") {
+    return null;
+  }
+  const matches: LiveMatchPatch[] = [];
+  for (const item of value.matches) {
+    if (!isLiveMatchPatch(item)) return null;
+    matches.push(item);
+  }
+  return { matches, checkedAtIso: value.checkedAtIso };
 };
 
-type UseLivePollingResult = {
-  matches: MatchCardItem[];
-  lastPolledAtIso: string | null;
-  isPolling: boolean;
-  hasActiveLiveTracking: boolean;
+const isPatchChanged = (
+  current: Pick<MatchCardItem, "homeScore" | "awayScore" | "status" | "statusDetail" | "updatedAtIso">,
+  patch: LiveMatchPatch,
+): boolean => {
+  const currentMs = Date.parse(current.updatedAtIso);
+  const patchMs = Date.parse(patch.updatedAtIso);
+  if (!Number.isNaN(currentMs) && !Number.isNaN(patchMs) && patchMs < currentMs) return false;
+  return (
+    current.homeScore !== patch.homeScore ||
+    current.awayScore !== patch.awayScore ||
+    current.status !== patch.status ||
+    current.statusDetail !== patch.statusDetail ||
+    current.updatedAtIso !== patch.updatedAtIso
+  );
+};
+
+const getNextWakeupDelayMs = (matches: MatchCardItem[], nowMs: number): number | null => {
+  let nextDelayMs: number | null = null;
+  for (const match of matches) {
+    if (match.status !== "SCHEDULED") continue;
+    const startMs = Date.parse(match.startTimeIso);
+    if (Number.isNaN(startMs)) continue;
+    for (const delay of [startMs - LIVE_IMMINENT_WINDOW_MS - nowMs, startMs + LIVE_IMMINENT_WINDOW_MS - nowMs]) {
+      if (delay > 0 && (nextDelayMs === null || delay < nextDelayMs)) nextDelayMs = delay;
+    }
+  }
+  return nextDelayMs === null ? null : Math.min(nextDelayMs + 25, MAX_WAKEUP_DELAY_MS);
 };
 
 /**
@@ -52,59 +78,55 @@ type UseLivePollingResult = {
  */
 export const useLivePolling = (
   initialMatches: MatchCardItem[],
-  options?: UseLivePollingOptions,
-): UseLivePollingResult => {
+  options?: { intervalMs?: number },
+): {
+  matches: MatchCardItem[];
+  lastPolledAtIso: string | null;
+  isPolling: boolean;
+  hasActiveLiveTracking: boolean;
+} => {
   const intervalMs = options?.intervalMs ?? DEFAULT_POLL_INTERVAL_MS;
-
   const [patchMap, setPatchMap] = useState<Record<string, LiveMatchPatch>>({});
   const [lastPolledAtIso, setLastPolledAtIso] = useState<string | null>(null);
   const [isPolling, setIsPolling] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
 
+  const initialMatchById = useMemo(
+    () => new Map(initialMatches.map((m) => [m.id, m])),
+    [initialMatches],
+  );
   const matches = useMemo(
     () => mergeLivePatches(initialMatches, Object.values(patchMap)),
     [initialMatches, patchMap],
   );
-
   const hasScheduledOrLiveMatches = useMemo(
-    () =>
-      matches.some(
-        (match) => match.status === "LIVE" || match.status === "SCHEDULED",
-      ),
+    () => matches.some((m) => m.status === "LIVE" || m.status === "SCHEDULED"),
     [matches],
   );
-
-  const trackedIds = useMemo(
-    () =>
-      matches
-        .filter((match) =>
-          nowMs === null
-            ? match.status === "LIVE"
-            : isMatchLiveOrImminent(match, nowMs),
-        )
-        .map((match) => match.id)
-        .slice(0, 50),
+  const hasActiveLiveTracking = useMemo(
+    () => matches.some((m) => (nowMs === null ? m.status === "LIVE" : isMatchLiveOrImminent(m, nowMs))),
     [matches, nowMs],
   );
 
-  const hasActiveLiveTracking = trackedIds.length > 0;
-
-  const trackedIdsRef = useRef<string[]>(trackedIds);
-  const hasActiveLiveTrackingRef = useRef(hasActiveLiveTracking);
-  const shouldPollOnTrackingStartRef = useRef(false);
-  const inFlightControllerRef = useRef<AbortController | null>(null);
-  const isRequestInFlightRef = useRef(false);
+  const initialMatchByIdRef = useRef(initialMatchById);
+  const hasActiveRef = useRef(hasActiveLiveTracking);
+  const shouldPollOnStartRef = useRef(false);
+  const controllerRef = useRef<AbortController | null>(null);
+  const isInFlightRef = useRef(false);
   const isMountedRef = useRef(true);
 
   useEffect(() => {
-    trackedIdsRef.current = trackedIds;
-    hasActiveLiveTrackingRef.current = hasActiveLiveTracking;
-  }, [trackedIds, hasActiveLiveTracking]);
+    initialMatchByIdRef.current = initialMatchById;
+    hasActiveRef.current = hasActiveLiveTracking;
+  }, [initialMatchById, hasActiveLiveTracking]);
 
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      controllerRef.current?.abort();
+      controllerRef.current = null;
+      isInFlightRef.current = false;
     };
   }, []);
 
@@ -112,184 +134,87 @@ export const useLivePolling = (
     if (
       typeof document === "undefined" ||
       document.visibilityState !== "visible" ||
-      isRequestInFlightRef.current
+      !hasActiveRef.current ||
+      isInFlightRef.current
     ) {
       return;
     }
-
-    const idsToPoll = trackedIdsRef.current;
-    if (idsToPoll.length === 0) {
-      return;
-    }
-
     const controller = new AbortController();
-    inFlightControllerRef.current = controller;
-    isRequestInFlightRef.current = true;
+    controllerRef.current = controller;
+    isInFlightRef.current = true;
     setIsPolling(true);
-
     try {
-      const response = await fetch(
-        `/api/matches/live?ids=${encodeURIComponent(idsToPoll.join(","))}`,
-        {
-          cache: "no-store",
-          signal: controller.signal,
-        },
-      );
-
+      const response = await fetch("/api/matches/live", { signal: controller.signal });
       if (!response.ok) {
-        console.error(
-          `[useLivePolling] Live endpoint returned status ${response.status}`,
-        );
+        console.error(`[useLivePolling] Live endpoint returned status ${response.status}`);
         return;
       }
-
-      const json: unknown = await response.json();
-      const parsed = liveMatchesResponseSchema.safeParse(json);
-      if (!parsed.success) {
-        console.error(
-          "[useLivePolling] Invalid response payload from /api/matches/live",
-        );
+      const parsed = parseLiveMatchesResponse(await response.json());
+      if (!parsed) {
+        console.error("[useLivePolling] Invalid response payload from /api/matches/live");
         return;
       }
+      if (!isMountedRef.current || controller.signal.aborted) return;
 
-      if (!isMountedRef.current || controller.signal.aborted) {
-        return;
-      }
-
-      const incoming = parsed.data;
       setPatchMap((prev) => {
-        if (incoming.matches.length === 0) {
-          return prev;
-        }
-        const next = { ...prev };
-        for (const patch of incoming.matches) {
+        let next: Record<string, LiveMatchPatch> | null = null;
+        for (const patch of parsed.matches) {
+          const base = initialMatchByIdRef.current.get(patch.id);
+          if (!base || !isPatchChanged(prev[patch.id] ?? base, patch)) continue;
+          next ??= { ...prev };
           next[patch.id] = patch;
         }
-        return next;
+        return next ?? prev;
       });
-      setLastPolledAtIso(incoming.checkedAtIso);
+      setLastPolledAtIso(parsed.checkedAtIso);
     } catch (error: unknown) {
       const isAbort =
-        controller.signal.aborted ||
-        (error instanceof DOMException && error.name === "AbortError");
-      if (!isAbort) {
-        console.error("[useLivePolling] Failed to fetch live match updates:", error);
-      }
+        controller.signal.aborted || (error instanceof DOMException && error.name === "AbortError");
+      if (!isAbort) console.error("[useLivePolling] Failed to fetch live match updates:", error);
     } finally {
-      if (inFlightControllerRef.current === controller) {
-        inFlightControllerRef.current = null;
-      }
-      isRequestInFlightRef.current = false;
-      if (isMountedRef.current) {
-        setIsPolling(false);
-      }
+      if (controllerRef.current === controller) controllerRef.current = null;
+      isInFlightRef.current = false;
+      if (isMountedRef.current) setIsPolling(false);
     }
   }, []);
 
   useEffect(() => {
-    if (!hasScheduledOrLiveMatches) {
-      return;
-    }
-
-    let timeoutId: number | null = null;
-
-    if (nowMs === null) {
-      timeoutId = window.setTimeout(() => {
-        setNowMs(Date.now());
-      }, 0);
-    } else {
-      let nextDelayMs: number | null = null;
-
-      for (const match of matches) {
-        if (match.status !== "SCHEDULED") {
-          continue;
-        }
-        const startMs = Date.parse(match.startTimeIso);
-        if (Number.isNaN(startMs)) {
-          continue;
-        }
-
-        const enterWindowDelay = startMs - LIVE_IMMINENT_WINDOW_MS - nowMs;
-        const exitWindowDelay = startMs + LIVE_IMMINENT_WINDOW_MS - nowMs;
-
-        for (const candidate of [enterWindowDelay, exitWindowDelay]) {
-          if (
-            candidate > 0 &&
-            (nextDelayMs === null || candidate < nextDelayMs)
-          ) {
-            nextDelayMs = candidate;
-          }
-        }
-      }
-
-      if (nextDelayMs !== null) {
-        const cappedDelayMs = Math.min(nextDelayMs + 25, MAX_WAKEUP_DELAY_MS);
-        timeoutId = window.setTimeout(() => {
-          setNowMs(Date.now());
-        }, cappedDelayMs);
-      }
-    }
-
-    const handleClockVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        if (!hasActiveLiveTrackingRef.current) {
-          shouldPollOnTrackingStartRef.current = true;
-        }
-        setNowMs(Date.now());
-      }
-    };
-
-    document.addEventListener("visibilitychange", handleClockVisibilityChange);
-
-    return () => {
-      if (timeoutId !== null) {
-        window.clearTimeout(timeoutId);
-      }
-      document.removeEventListener(
-        "visibilitychange",
-        handleClockVisibilityChange,
-      );
-    };
-  }, [hasScheduledOrLiveMatches, matches, nowMs]);
-
-  useEffect(() => {
     if (!hasActiveLiveTracking) {
-      shouldPollOnTrackingStartRef.current = false;
-      return;
+      shouldPollOnStartRef.current = false;
+      controllerRef.current?.abort();
+      controllerRef.current = null;
+      isInFlightRef.current = false;
     }
+    if (!hasScheduledOrLiveMatches) return;
 
-    if (shouldPollOnTrackingStartRef.current) {
-      shouldPollOnTrackingStartRef.current = false;
+    if (hasActiveLiveTracking && shouldPollOnStartRef.current) {
+      shouldPollOnStartRef.current = false;
       void pollNow();
     }
 
-    const timerId = window.setInterval(() => {
-      if (document.visibilityState === "visible") {
-        void pollNow();
-      }
-    }, intervalMs);
+    const wakeupDelayMs = nowMs === null ? 0 : getNextWakeupDelayMs(matches, nowMs);
+    const timeoutId =
+      wakeupDelayMs === null ? null : window.setTimeout(() => setNowMs(Date.now()), wakeupDelayMs);
+    const timerId = hasActiveLiveTracking
+      ? window.setInterval(() => {
+          if (document.visibilityState === "visible") void pollNow();
+        }, intervalMs)
+      : null;
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        void pollNow();
-      }
+      if (document.visibilityState !== "visible") return;
+      if (hasActiveRef.current) void pollNow();
+      else shouldPollOnStartRef.current = true;
+      setNowMs(Date.now());
     };
-
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
-      window.clearInterval(timerId);
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+      if (timerId !== null) window.clearInterval(timerId);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-      inFlightControllerRef.current?.abort();
-      inFlightControllerRef.current = null;
-      isRequestInFlightRef.current = false;
     };
-  }, [hasActiveLiveTracking, intervalMs, pollNow]);
+  }, [hasScheduledOrLiveMatches, hasActiveLiveTracking, matches, nowMs, intervalMs, pollNow]);
 
-  return {
-    matches,
-    lastPolledAtIso,
-    isPolling,
-    hasActiveLiveTracking,
-  };
+  return { matches, lastPolledAtIso, isPolling, hasActiveLiveTracking };
 };

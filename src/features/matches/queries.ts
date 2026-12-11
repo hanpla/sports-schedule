@@ -1,10 +1,22 @@
 import "server-only";
-import { and, asc, desc, eq, gt, inArray, lt, ne, or } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  lt,
+  lte,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { getDb } from "@/lib/db/client";
-import { leagues, matches } from "@/lib/db/schema";
+import { SPORT_VALUES, leagues, matches } from "@/lib/db/schema";
 import type { LeagueCode, MatchStatus, Sport } from "@/lib/db/schema";
-import { LEAGUE_CODES } from "./constants";
 import type {
   FootballCalendarDaySummary,
   LiveMatchPatch,
@@ -15,7 +27,7 @@ import type {
 type MatchWithLeagueRow = {
   id: string;
   sport: Sport;
-  leagueCode: string;
+  leagueCode: LeagueCode;
   leagueName: string;
   leagueLogoUrl: string | null;
   season: string;
@@ -60,18 +72,10 @@ const matchCardSelect = {
   updatedAt: matches.updatedAt,
 };
 
-const parseLeagueCode = (code: string): LeagueCode => {
-  const matched = LEAGUE_CODES.find((item) => item === code);
-  if (!matched) {
-    throw new Error(`Unknown league code in database: ${code}`);
-  }
-  return matched;
-};
-
 const toMatchCardItem = (row: MatchWithLeagueRow): MatchCardItem => ({
   id: row.id,
   sport: row.sport,
-  leagueCode: parseLeagueCode(row.leagueCode),
+  leagueCode: row.leagueCode,
   leagueName: row.leagueName,
   leagueLogoUrl: row.leagueLogoUrl,
   season: row.season,
@@ -108,7 +112,10 @@ export async function getWeekMatches(
     weekDates.length === 0
       ? eq(matches.status, "LIVE")
       : or(
-          inArray(matches.matchDateKst, weekDates),
+          and(
+            inArray(matches.sport, [...SPORT_VALUES]),
+            inArray(matches.matchDateKst, weekDates),
+          ),
           eq(matches.status, "LIVE"),
         );
 
@@ -180,27 +187,21 @@ export async function getFootballMonthCalendar(
   const rows = await db
     .select({
       matchDateKst: matches.matchDateKst,
-      status: matches.status,
+      count: sql<number>`count(*)::int`,
+      hasLive: sql<boolean>`bool_or(${matches.status} = 'LIVE')`,
     })
     .from(matches)
-    .where(and(...conditions));
+    .where(and(...conditions))
+    .groupBy(matches.matchDateKst);
 
   const summaryByDate: Record<string, FootballCalendarDaySummary> = {};
 
   for (const row of rows) {
-    const existing = summaryByDate[row.matchDateKst];
-    if (existing) {
-      existing.count += 1;
-      if (row.status === "LIVE") {
-        existing.hasLive = true;
-      }
-    } else {
-      summaryByDate[row.matchDateKst] = {
-        date: row.matchDateKst,
-        count: 1,
-        hasLive: row.status === "LIVE",
-      };
-    }
+    summaryByDate[row.matchDateKst] = {
+      date: row.matchDateKst,
+      count: row.count,
+      hasLive: row.hasLive,
+    };
   }
 
   return summaryByDate;
@@ -296,15 +297,23 @@ export async function getNearestMatchHint(
   return null;
 }
 
+const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
+const TWENTY_MINUTES_MS = 20 * 60 * 1000;
+
 /**
- * Uncached live query returning minimal score/status patches for tracked match UUIDs.
+ * Cached global live snapshot query returning score/status patches for currently LIVE,
+ * imminent/recently started SCHEDULED, or recently updated matches.
  */
-export const getLiveMatchPatchesByIds = async (
-  matchIds: string[],
-): Promise<LiveMatchPatch[]> => {
-  if (matchIds.length === 0) {
-    return [];
-  }
+export async function getActiveLiveMatchPatches(): Promise<LiveMatchPatch[]> {
+  "use cache";
+  cacheTag("matches-live");
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
+
+  const nowMs = Date.now();
+  const sixHoursAgo = new Date(nowMs - SIX_HOURS_MS);
+  const fifteenMinutesAhead = new Date(nowMs + FIFTEEN_MINUTES_MS);
+  const twentyMinutesAgo = new Date(nowMs - TWENTY_MINUTES_MS);
 
   const db = getDb();
   const rows = await db
@@ -317,7 +326,19 @@ export const getLiveMatchPatchesByIds = async (
       updatedAt: matches.updatedAt,
     })
     .from(matches)
-    .where(inArray(matches.id, matchIds));
+    .where(
+      or(
+        eq(matches.status, "LIVE"),
+        and(
+          eq(matches.status, "SCHEDULED"),
+          gte(matches.startTime, sixHoursAgo),
+          lte(matches.startTime, fifteenMinutesAhead),
+        ),
+        gte(matches.updatedAt, twentyMinutesAgo),
+      ),
+    )
+    .orderBy(asc(matches.startTime))
+    .limit(100);
 
   return rows.map((row) => ({
     id: row.id,
@@ -327,4 +348,4 @@ export const getLiveMatchPatchesByIds = async (
     statusDetail: row.statusDetail,
     updatedAtIso: row.updatedAt.toISOString(),
   }));
-};
+}

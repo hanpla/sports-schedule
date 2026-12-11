@@ -48,7 +48,8 @@ export const mergeLivePatches = (
     patchById.set(patch.id, patch);
   }
 
-  return matches.map((match) => {
+  let hasAnyChange = false;
+  const next = matches.map((match) => {
     const patch = patchById.get(match.id);
     if (!patch) {
       return match;
@@ -64,6 +65,17 @@ export const mergeLivePatches = (
       return match;
     }
 
+    const isSame =
+      match.homeScore === patch.homeScore &&
+      match.awayScore === patch.awayScore &&
+      match.status === patch.status &&
+      match.statusDetail === patch.statusDetail &&
+      match.updatedAtIso === patch.updatedAtIso;
+    if (isSame) {
+      return match;
+    }
+
+    hasAnyChange = true;
     return {
       ...match,
       homeScore: patch.homeScore,
@@ -73,6 +85,8 @@ export const mergeLivePatches = (
       updatedAtIso: patch.updatedAtIso,
     };
   });
+
+  return hasAnyChange ? next : matches;
 };
 
 /**
