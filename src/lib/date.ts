@@ -132,7 +132,7 @@ export const getKstSundayWeekDates = (dateStr: string): string[] => {
 };
 
 export const getKstWeekDates = (baseDate: Date = new Date()): string[] => {
-  const start = getKstDateString(baseDate);
+  const start = addDaysKst(getKstDateString(baseDate), -1);
   return Array.from({ length: 7 }, (_, index) => addDaysKst(start, index));
 };
 
