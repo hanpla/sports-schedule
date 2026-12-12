@@ -4,7 +4,7 @@ import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 export const badgeVariants = cva(
-  "inline-flex w-fit shrink-0 items-center justify-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-semibold leading-tight whitespace-nowrap transition-colors",
+  "inline-flex w-fit shrink-0 items-center justify-center gap-1 rounded border font-semibold whitespace-nowrap transition-colors",
   {
     variants: {
       variant: {
@@ -16,9 +16,14 @@ export const badgeVariants = cva(
         outline: "border-border bg-surface text-foreground",
         live: "border-live-border bg-live-surface text-live",
       },
+      size: {
+        default: "px-1.5 py-0.5 text-[11px] leading-tight",
+        xs: "px-1.5 py-0.5 text-[10px] leading-tight",
+      },
     },
     defaultVariants: {
       variant: "default",
+      size: "default",
     },
   },
 );
@@ -26,11 +31,11 @@ export const badgeVariants = cva(
 export type BadgeProps = ComponentProps<"span"> &
   VariantProps<typeof badgeVariants>;
 
-export function Badge({ className, variant, ...props }: BadgeProps) {
+export function Badge({ className, variant, size, ...props }: BadgeProps) {
   return (
     <span
       data-slot="badge"
-      className={cn(badgeVariants({ variant }), className)}
+      className={cn(badgeVariants({ variant, size }), className)}
       {...props}
     />
   );

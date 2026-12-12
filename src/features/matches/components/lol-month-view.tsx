@@ -9,6 +9,7 @@ import {
   SurfacePanelHeader,
   SurfacePanelList,
 } from "@/components/common/surface-panel";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatKoreanDateLabel } from "@/lib/date";
 import { cn } from "@/lib/utils";
@@ -161,9 +162,9 @@ export function LolMonthView({
         meta={`${leagueSummaryLabel} · ${matches.length}경기`}
       >
         {liveCount > 0 ? (
-          <span className="inline-flex items-center gap-1 rounded border border-live-border bg-live-surface px-1.5 py-0.5 text-[11px] font-semibold text-live tabular-nums">
+          <Badge variant="live" className="tabular-nums">
             LIVE {liveCount}
-          </span>
+          </Badge>
         ) : null}
       </SectionHeader>
 
@@ -214,13 +215,15 @@ export function LolMonthView({
                       {formatKoreanDateLabel(group.date)}
                     </h3>
                     {isToday ? (
-                      <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
-                        오늘
-                      </span>
+                      <Badge size="xs">오늘</Badge>
                     ) : isNextMatch ? (
-                      <span className="rounded border border-lol/25 bg-lol/10 px-1.5 py-0.5 text-[10px] font-semibold text-lol">
+                      <Badge
+                        variant="outline"
+                        size="xs"
+                        className="border-lol/25 bg-lol/10 text-lol"
+                      >
                         다음 경기
-                      </span>
+                      </Badge>
                     ) : null}
                   </div>
                   <span className="tabular-nums text-[11px] text-muted-foreground">

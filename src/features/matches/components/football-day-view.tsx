@@ -7,6 +7,7 @@ import {
   SectionHeader,
   SectionHeaderMeta,
 } from "@/components/common/section-header";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatKoreanDateLabel } from "@/lib/date";
 import { LEAGUE_BY_CODE } from "../constants";
@@ -99,16 +100,12 @@ export function FootballDayView({
           id="football-selected-date-heading"
           title={formatKoreanDateLabel(selectedDate)}
         >
-          {isTodaySelected ? (
-            <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
-              오늘
-            </span>
-          ) : null}
+          {isTodaySelected ? <Badge size="xs">오늘</Badge> : null}
           <SectionHeaderMeta>{matches.length}경기</SectionHeaderMeta>
           {liveCount > 0 ? (
-            <span className="inline-flex items-center gap-1 rounded border border-live-border bg-live-surface px-1.5 py-0.5 text-[11px] font-semibold text-live tabular-nums">
+            <Badge variant="live" className="tabular-nums">
               LIVE {liveCount}
-            </span>
+            </Badge>
           ) : null}
         </SectionHeader>
 

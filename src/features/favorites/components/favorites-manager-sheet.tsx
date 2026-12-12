@@ -63,14 +63,15 @@ export function FavoritesManagerSheet() {
             aria-hidden="true"
           />
           <span className="hidden sm:inline">즐겨찾기</span>
-          <span
+          <Badge
+            variant="secondary"
             className={cn(
-              "rounded bg-surface-subtle px-1.5 py-0.5 text-[11px] font-semibold tabular-nums",
-              displayCount > 0 ? "text-foreground" : "text-muted-foreground",
+              "border-transparent tabular-nums",
+              displayCount === 0 && "text-muted-foreground",
             )}
           >
             {displayCount}
-          </span>
+          </Badge>
         </Button>
       </SheetTrigger>
 
