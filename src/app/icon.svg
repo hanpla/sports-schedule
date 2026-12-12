@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#242422" />
+      <stop offset="100%" stop-color="#111110" />
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06" />
+    </linearGradient>
+    <linearGradient id="letter" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#ecece7" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#14b8a6" />
+      <stop offset="100%" stop-color="#3b82f6" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)" />
+  <rect
+    x="1.25"
+    y="1.25"
+    width="61.5"
+    height="61.5"
+    rx="14.75"
+    fill="none"
+    stroke="url(#rim)"
+    stroke-width="1.5"
+  />
+  <path
+    d="M 45.2 20.6 C 44.6 13.8 39.2 10.5 31.8 10.5 C 23.6 10.5 18.4 14.5 18.4 20.2 C 18.4 25.9 22.0 29.4 29.0 31.2 C 35.0 32.75 38.6 34.2 38.6 37.0 C 38.6 39.5 36.0 40.9 32.0 40.9 C 27.6 40.9 25.0 39.1 24.5 36.2 L 17.1 36.2 C 17.7 43.4 23.4 47.5 32.2 47.5 C 41.2 47.5 46.6 43.3 46.6 37.0 C 46.6 30.8 42.8 27.4 35.4 25.5 C 29.4 23.95 25.9 22.6 25.9 20.0 C 25.9 17.9 28.2 16.7 31.8 16.7 C 35.4 16.7 37.5 18.2 37.9 20.6 Z"
+    fill="url(#letter)"
+  />
+  <rect x="20" y="52.5" width="24" height="3.5" rx="1.75" fill="url(#accent)" />
+</svg>
