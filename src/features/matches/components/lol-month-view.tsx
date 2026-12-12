@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { EmptyState } from "@/components/common/empty-state";
+import { SectionHeader } from "@/components/common/section-header";
 import { Button } from "@/components/ui/button";
 import { formatKoreanDateLabel } from "@/lib/date";
 import { cn } from "@/lib/utils";
@@ -150,21 +151,16 @@ export function LolMonthView({
       </section>
 
       {/* Month summary bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="tabular-nums text-sm font-bold tracking-tight text-foreground sm:text-base">
-            {selectedYear}년 {selectedMonth}월
-          </h2>
-          <span className="tabular-nums text-xs font-medium text-muted-foreground">
-            {leagueSummaryLabel} · {matches.length}경기
+      <SectionHeader
+        title={`${selectedYear}년 ${selectedMonth}월`}
+        meta={`${leagueSummaryLabel} · ${matches.length}경기`}
+      >
+        {liveCount > 0 ? (
+          <span className="inline-flex items-center gap-1 rounded border border-live-border bg-live-surface px-1.5 py-0.5 text-[11px] font-semibold text-live tabular-nums">
+            LIVE {liveCount}
           </span>
-          {liveCount > 0 ? (
-            <span className="inline-flex items-center gap-1 rounded border border-live-border bg-live-surface px-1.5 py-0.5 text-[11px] font-semibold text-live tabular-nums">
-              LIVE {liveCount}
-            </span>
-          ) : null}
-        </div>
-      </div>
+        ) : null}
+      </SectionHeader>
 
       {/* Match list or empty state */}
       {matches.length === 0 ? (

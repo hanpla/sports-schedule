@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
+import { SectionHeader } from "@/components/common/section-header";
 import type { Sport } from "@/lib/db/schema";
 import { SPORT_META } from "../constants";
 import type { MatchCardItem, NearestMatchHint } from "../types";
@@ -87,27 +88,20 @@ export function HomeSportSection({
 
   return (
     <section aria-labelledby={headingId} className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-baseline gap-2">
-          <h2
-            id={headingId}
-            className="text-sm font-bold tracking-tight text-foreground sm:text-base"
+      <SectionHeader
+        id={headingId}
+        title={sportMeta.label}
+        meta={`${matches.length}경기`}
+        action={
+          <Link
+            href={sportHref}
+            className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
           >
-            {sportMeta.label}
-          </h2>
-          <span className="tabular-nums text-xs font-medium text-muted-foreground">
-            {matches.length}경기
-          </span>
-        </div>
-
-        <Link
-          href={sportHref}
-          className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
-        >
-          <span>전체 보기</span>
-          <ArrowRight className="size-3.5" aria-hidden="true" />
-        </Link>
-      </div>
+            <span>전체 보기</span>
+            <ArrowRight className="size-3.5" aria-hidden="true" />
+          </Link>
+        }
+      />
 
       {matches.length === 0 && emptyCta ? (
         <EmptyState

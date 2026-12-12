@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { ChevronDown, ChevronUp, Star } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
+import { SectionHeader } from "@/components/common/section-header";
 import type { MatchCardItem } from "../types";
 import { MatchRow } from "./match-row";
 
@@ -32,24 +33,18 @@ export function HomeFavoriteTeamsSection({
 
   return (
     <section aria-labelledby={headingId} className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+      <SectionHeader
+        id={headingId}
+        leading={
           <Star
             className="size-4 shrink-0 text-favorite"
             fill="currentColor"
             aria-hidden="true"
           />
-          <h2
-            id={headingId}
-            className="text-sm font-bold tracking-tight text-foreground sm:text-base"
-          >
-            즐겨찾기한 팀 경기
-          </h2>
-          <span className="tabular-nums text-xs font-medium text-muted-foreground">
-            {matches.length}경기
-          </span>
-        </div>
-      </div>
+        }
+        title="즐겨찾기한 팀 경기"
+        meta={`${matches.length}경기`}
+      />
 
       {matches.length === 0 ? (
         <EmptyState

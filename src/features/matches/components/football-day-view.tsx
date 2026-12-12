@@ -3,6 +3,10 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { EmptyState } from "@/components/common/empty-state";
+import {
+  SectionHeader,
+  SectionHeaderMeta,
+} from "@/components/common/section-header";
 import { Button } from "@/components/ui/button";
 import { formatKoreanDateLabel } from "@/lib/date";
 import { LEAGUE_BY_CODE } from "../constants";
@@ -91,29 +95,22 @@ export function FootballDayView({
       </section>
 
       <section aria-labelledby="football-selected-date-heading" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2
-              id="football-selected-date-heading"
-              className="tabular-nums text-sm font-bold tracking-tight text-foreground sm:text-base"
-            >
-              {formatKoreanDateLabel(selectedDate)}
-            </h2>
-            {isTodaySelected ? (
-              <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
-                오늘
-              </span>
-            ) : null}
-            <span className="tabular-nums text-xs font-medium text-muted-foreground">
-              {matches.length}경기
+        <SectionHeader
+          id="football-selected-date-heading"
+          title={formatKoreanDateLabel(selectedDate)}
+        >
+          {isTodaySelected ? (
+            <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
+              오늘
             </span>
-            {liveCount > 0 ? (
-              <span className="inline-flex items-center gap-1 rounded border border-live-border bg-live-surface px-1.5 py-0.5 text-[11px] font-semibold text-live tabular-nums">
-                LIVE {liveCount}
-              </span>
-            ) : null}
-          </div>
-        </div>
+          ) : null}
+          <SectionHeaderMeta>{matches.length}경기</SectionHeaderMeta>
+          {liveCount > 0 ? (
+            <span className="inline-flex items-center gap-1 rounded border border-live-border bg-live-surface px-1.5 py-0.5 text-[11px] font-semibold text-live tabular-nums">
+              LIVE {liveCount}
+            </span>
+          ) : null}
+        </SectionHeader>
 
         {matches.length > 0 ? (
           <div className="space-y-3">
