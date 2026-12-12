@@ -52,6 +52,18 @@ export const isMatchFavorited = (
   );
 };
 
+/** Determine whether either team in a match is favorited using O(1) Set lookups. */
+export const isMatchTeamFavoritedWithSet = (
+  match: {
+    sport: Sport;
+    homeTeamId: string;
+    awayTeamId: string;
+  },
+  teamKeySet: ReadonlySet<string>,
+): boolean =>
+  teamKeySet.has(makeTeamKey(match.sport, match.homeTeamId)) ||
+  teamKeySet.has(makeTeamKey(match.sport, match.awayTeamId));
+
 /** Determine whether a match belongs to any favorited league or team using O(1) Set lookups. */
 export const isMatchFavoritedWithSets = (
   match: {
@@ -67,10 +79,7 @@ export const isMatchFavoritedWithSets = (
     return true;
   }
 
-  return (
-    teamKeySet.has(makeTeamKey(match.sport, match.homeTeamId)) ||
-    teamKeySet.has(makeTeamKey(match.sport, match.awayTeamId))
-  );
+  return isMatchTeamFavoritedWithSet(match, teamKeySet);
 };
 
 /** Return whether the user has saved at least one league or team favorite. */
