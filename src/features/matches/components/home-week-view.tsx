@@ -1,6 +1,11 @@
 "use client";
 
 import { useId, useMemo } from "react";
+import {
+  SurfacePanel,
+  SurfacePanelHeader,
+  SurfacePanelList,
+} from "@/components/common/surface-panel";
 import { useFavorites } from "@/features/favorites/hooks/use-favorites";
 import { isMatchTeamFavoritedWithSet } from "@/features/favorites/utils";
 import { formatKoreanDateLabel } from "@/lib/date";
@@ -79,11 +84,12 @@ export function HomeWeekView({
 
       {/* 1. LIVE matches highlighted panel */}
       {liveMatches.length > 0 ? (
-        <section
+        <SurfacePanel
+          as="section"
+          tone="live"
           aria-labelledby={liveHeadingId}
-          className="overflow-hidden rounded-lg border border-live-border bg-surface"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-live-border bg-live-surface/70 px-3.5 py-2 sm:px-4">
+          <SurfacePanelHeader tone="live">
             <div className="flex items-center gap-2">
               <span
                 className="size-1.5 animate-pulse rounded-full bg-live motion-reduce:animate-none"
@@ -99,9 +105,9 @@ export function HomeWeekView({
                 {liveMatches.length}
               </span>
             </div>
-          </div>
+          </SurfacePanelHeader>
 
-          <div className="divide-y divide-border-subtle">
+          <SurfacePanelList>
             {liveMatches.map((match) => (
               <MatchRow
                 key={match.id}
@@ -110,8 +116,8 @@ export function HomeWeekView({
                 shouldShowLeague
               />
             ))}
-          </div>
-        </section>
+          </SurfacePanelList>
+        </SurfacePanel>
       ) : null}
 
       {/* 2. Favorited teams combined schedule */}

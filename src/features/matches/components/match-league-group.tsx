@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  SurfacePanel,
+  SurfacePanelHeader,
+  SurfacePanelList,
+} from "@/components/common/surface-panel";
 import { FavoriteToggleButton } from "@/features/favorites/components/favorite-toggle-button";
 import type { LeagueMatchGroup } from "../utils";
 import { LeagueEmblem } from "./emblem";
@@ -16,11 +21,11 @@ export function MatchLeagueGroup({
   shouldShowDate = false,
 }: MatchLeagueGroupProps) {
   return (
-    <section
+    <SurfacePanel
+      as="section"
       aria-label={`${group.leagueName} 경기 목록`}
-      className="overflow-hidden rounded-lg border border-border bg-surface"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-surface-subtle/60 px-3.5 py-2 sm:px-4">
+      <SurfacePanelHeader>
         <div className="flex min-w-0 items-center gap-2">
           <LeagueEmblem
             leagueCode={group.leagueCode}
@@ -42,9 +47,9 @@ export function MatchLeagueGroup({
           label={group.leagueName}
           size="sm"
         />
-      </div>
+      </SurfacePanelHeader>
 
-      <div className="divide-y divide-border-subtle">
+      <SurfacePanelList>
         {group.matches.map((match) => (
           <MatchRow
             key={match.id}
@@ -53,7 +58,7 @@ export function MatchLeagueGroup({
             shouldShowLeague={false}
           />
         ))}
-      </div>
-    </section>
+      </SurfacePanelList>
+    </SurfacePanel>
   );
 }

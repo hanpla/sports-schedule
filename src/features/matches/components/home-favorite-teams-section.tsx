@@ -4,6 +4,10 @@ import { useId, useState } from "react";
 import { ChevronDown, ChevronUp, Star } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { SectionHeader } from "@/components/common/section-header";
+import {
+  SurfacePanel,
+  SurfacePanelList,
+} from "@/components/common/surface-panel";
 import type { MatchCardItem } from "../types";
 import { MatchRow } from "./match-row";
 
@@ -53,8 +57,8 @@ export function HomeFavoriteTeamsSection({
           className="py-7"
         />
       ) : (
-        <div className="overflow-hidden rounded-lg border border-border bg-surface">
-          <div className="divide-y divide-border-subtle">
+        <SurfacePanel>
+          <SurfacePanelList>
             {visibleMatches.map((match) => (
               <MatchRow
                 key={match.id}
@@ -63,7 +67,7 @@ export function HomeFavoriteTeamsSection({
                 shouldShowLeague
               />
             ))}
-          </div>
+          </SurfacePanelList>
 
           {hasOverflow ? (
             <button
@@ -87,7 +91,7 @@ export function HomeFavoriteTeamsSection({
               )}
             </button>
           ) : null}
-        </div>
+        </SurfacePanel>
       )}
     </section>
   );

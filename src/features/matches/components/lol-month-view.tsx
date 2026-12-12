@@ -4,6 +4,11 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { EmptyState } from "@/components/common/empty-state";
 import { SectionHeader } from "@/components/common/section-header";
+import {
+  SurfacePanel,
+  SurfacePanelHeader,
+  SurfacePanelList,
+} from "@/components/common/surface-panel";
 import { Button } from "@/components/ui/button";
 import { formatKoreanDateLabel } from "@/lib/date";
 import { cn } from "@/lib/utils";
@@ -193,16 +198,17 @@ export function LolMonthView({
             const isHighlighted = highlightedDate === group.date;
 
             return (
-              <section
+              <SurfacePanel
+                as="section"
                 key={group.date}
                 data-match-date={group.date}
                 aria-label={`${formatKoreanDateLabel(group.date)} 경기`}
                 className={cn(
-                  "scroll-mt-20 overflow-hidden rounded-lg border border-border bg-surface",
+                  "scroll-mt-20",
                   isHighlighted && "match-card-arrived",
                 )}
               >
-                <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-surface-subtle/60 px-3.5 py-2 sm:px-4">
+                <SurfacePanelHeader>
                   <div className="flex items-center gap-2">
                     <h3 className="tabular-nums text-xs font-semibold tracking-tight text-foreground">
                       {formatKoreanDateLabel(group.date)}
@@ -220,9 +226,9 @@ export function LolMonthView({
                   <span className="tabular-nums text-[11px] text-muted-foreground">
                     {group.matches.length}경기
                   </span>
-                </div>
+                </SurfacePanelHeader>
 
-                <div className="divide-y divide-border-subtle">
+                <SurfacePanelList>
                   {group.matches.map((match) => (
                     <MatchRow
                       key={match.id}
@@ -231,8 +237,8 @@ export function LolMonthView({
                       shouldShowLeague={selectedLeague === "all"}
                     />
                   ))}
-                </div>
-              </section>
+                </SurfacePanelList>
+              </SurfacePanel>
             );
           })}
         </div>
