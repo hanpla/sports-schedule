@@ -4,8 +4,8 @@ import { Star } from "lucide-react";
 import Link from "next/link";
 import { useFavorites } from "@/features/favorites/hooks/use-favorites";
 import type { Sport } from "@/lib/db/schema";
+import { LEAGUE_BY_CODE } from "@/lib/sports";
 import { cn } from "@/lib/utils";
-import { LEAGUE_BY_CODE } from "../constants";
 import type { LeagueFilterValue } from "../types";
 
 export type LeagueTabsProps = {

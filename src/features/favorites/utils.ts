@@ -1,5 +1,5 @@
 import type { LeagueCode, Sport } from "@/lib/db/schema";
-import { SPORT_CODES } from "@/features/matches/constants";
+import { SPORT_CODES } from "@/lib/sports";
 import type { FavoritesStorage, TeamKey } from "./types";
 
 /** Build a stable composite key for a team scoped by sport. */

@@ -2,7 +2,7 @@ import { config } from "dotenv";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { LEAGUES } from "../../features/matches/constants";
+import { LEAGUES } from "../sports";
 import { leagues } from "./schema";
 import type { NewLeagueRow } from "./schema";
 

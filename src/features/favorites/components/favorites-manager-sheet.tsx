@@ -18,7 +18,7 @@ import {
   LEAGUES_BY_SPORT,
   SPORT_CODES,
   SPORT_META,
-} from "@/features/matches/constants";
+} from "@/lib/sports";
 import { cn } from "@/lib/utils";
 import { useFavorites } from "../hooks/use-favorites";
 import {

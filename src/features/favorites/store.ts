@@ -1,7 +1,7 @@
 "use client";
 
-import { LEAGUE_CODES } from "@/features/matches/constants";
 import type { LeagueCode, Sport } from "@/lib/db/schema";
+import { LEAGUE_CODES } from "@/lib/sports";
 import type { FavoritesStorage } from "./types";
 import { makeTeamKey } from "./utils";
 

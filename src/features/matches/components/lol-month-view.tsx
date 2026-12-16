@@ -12,8 +12,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatKoreanDateLabel } from "@/lib/date";
+import { LEAGUE_BY_CODE } from "@/lib/sports";
 import { cn } from "@/lib/utils";
-import { LEAGUE_BY_CODE } from "../constants";
 import { useLivePolling } from "../hooks/use-live-polling";
 import { useScrollToToday } from "../hooks/use-scroll-to-today";
 import type {

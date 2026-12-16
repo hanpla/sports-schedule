@@ -10,7 +10,7 @@ import {
   SurfacePanelList,
 } from "@/components/common/surface-panel";
 import type { Sport } from "@/lib/db/schema";
-import { SPORT_META } from "../constants";
+import { SPORT_META } from "@/lib/sports";
 import type { MatchCardItem, NearestMatchHint } from "../types";
 import { MatchRow } from "./match-row";
 

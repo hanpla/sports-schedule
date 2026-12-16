@@ -3,7 +3,7 @@
 import { memo, type MouseEvent } from "react";
 import { Star } from "lucide-react";
 import type { LeagueCode, Sport } from "@/lib/db/schema";
-import { LEAGUE_BY_CODE } from "@/features/matches/constants";
+import { LEAGUE_BY_CODE } from "@/lib/sports";
 import { cn } from "@/lib/utils";
 import { useIsFavorite } from "../hooks/use-favorites";
 import { toggleLeagueFavorite, toggleTeamFavorite } from "../store";

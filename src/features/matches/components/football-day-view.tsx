@@ -10,7 +10,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatKoreanDateLabel } from "@/lib/date";
-import { LEAGUE_BY_CODE } from "../constants";
+import { LEAGUE_BY_CODE } from "@/lib/sports";
 import { useLivePolling } from "../hooks/use-live-polling";
 import type {
   FootballCalendarDaySummary,

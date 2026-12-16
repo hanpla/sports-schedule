@@ -1,5 +1,5 @@
 import type { LeagueCode, Sport } from "@/lib/db/schema";
-import { LEAGUES_BY_SPORT } from "./constants";
+import { LEAGUES_BY_SPORT } from "@/lib/sports";
 import type {
   LeagueFilterValue,
   LiveMatchPatch,

@@ -3,8 +3,8 @@
 import Image from "next/image";
 import { memo, useState, type ReactNode } from "react";
 import type { LeagueCode } from "@/lib/db/schema";
+import { LEAGUE_BY_CODE } from "@/lib/sports";
 import { cn } from "@/lib/utils";
-import { LEAGUE_BY_CODE } from "../constants";
 import { getTeamMonogram } from "../utils";
 
 type EmblemImageProps = {
