@@ -1,6 +1,5 @@
 import "server-only";
 import { z } from "zod";
-import { PANDASCORE_LEAGUE_ID_MAP } from "@/features/matches/constants";
 import {
   getKstDateString,
   getKstMonthString,
@@ -16,6 +15,13 @@ import { fetchJsonWithRetry, toLogoUpdates } from "../fetch-json";
 
 const PANDASCORE_API_BASE_URL = "https://api.pandascore.co";
 const PANDASCORE_LEAGUE_IDS = ["293", "5369", "300", "5262", "297"] as const;
+const PANDASCORE_LEAGUE_ID_MAP: Record<string, LeagueCode> = {
+  "293": "lck",
+  "5369": "fst",
+  "300": "msi",
+  "5262": "ewc",
+  "297": "worlds",
+};
 const PER_PAGE = 100;
 const MAX_SEASON_PAGES = 10;
 const MAX_RANGE_PAGES = 3;

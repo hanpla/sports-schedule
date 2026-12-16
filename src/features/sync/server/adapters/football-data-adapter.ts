@@ -1,6 +1,5 @@
 import "server-only";
 import { z } from "zod";
-import { FOOTBALL_COMPETITION_CODE_MAP } from "@/features/matches/constants";
 import {
   getKstDateString,
   getKstMonthString,
@@ -16,6 +15,12 @@ import { fetchJsonWithRetry, toLogoUpdates } from "../fetch-json";
 
 const FOOTBALL_API_BASE_URL = "https://api.football-data.org/v4";
 const FOOTBALL_COMPETITION_CODES = ["PL", "PD", "BL1", "CL"] as const;
+const FOOTBALL_COMPETITION_CODE_MAP: Record<string, LeagueCode> = {
+  PL: "epl",
+  PD: "laliga",
+  BL1: "bundesliga",
+  CL: "ucl",
+};
 
 const footballTeamSchema = z.object({
   id: z.number().nullable().optional(),
