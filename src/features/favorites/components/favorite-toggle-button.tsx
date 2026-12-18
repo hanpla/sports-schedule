@@ -2,62 +2,40 @@
 
 import { memo, type MouseEvent } from "react";
 import { Star } from "lucide-react";
-import type { LeagueCode, Sport } from "@/lib/db/schema";
-import { LEAGUE_BY_CODE } from "@/lib/sports";
+import type { Sport } from "@/lib/db/schema";
 import { cn } from "@/lib/utils";
 import { useIsFavorite } from "../hooks/use-favorites";
-import { toggleLeagueFavorite, toggleTeamFavorite } from "../store";
+import { toggleTeamFavorite } from "../store";
 import { makeTeamKey } from "../utils";
 
-type FavoriteToggleTarget =
-  | {
-      kind: "league";
-      leagueCode: LeagueCode;
-      label?: string;
-    }
-  | {
-      kind: "team";
-      sport: Sport;
-      externalTeamId: string;
-      teamName?: string;
-      label?: string;
-    };
-
-export type FavoriteToggleButtonProps = FavoriteToggleTarget & {
+export type FavoriteToggleButtonProps = {
+  sport: Sport;
+  externalTeamId: string;
+  teamName?: string;
+  label?: string;
   size?: "sm" | "md";
   shouldRevealOnGroupHover?: boolean;
   className?: string;
 };
 
-/** Compact accessible star button for toggling a league or team favorite. */
-export const FavoriteToggleButton = memo(function FavoriteToggleButton(
-  props: FavoriteToggleButtonProps,
-) {
-  const { size = "sm", shouldRevealOnGroupHover = false, className } = props;
-
-  const key =
-    props.kind === "league"
-      ? `league:${props.leagueCode}`
-      : `team:${makeTeamKey(props.sport, props.externalTeamId)}`;
-
-  const isActive = useIsFavorite(key);
-
-  const targetName =
-    props.kind === "league"
-      ? (props.label ?? LEAGUE_BY_CODE[props.leagueCode].name)
-      : (props.label ?? props.teamName ?? "팀");
-
+/** Compact accessible star button for toggling a team favorite. */
+export const FavoriteToggleButton = memo(function FavoriteToggleButton({
+  sport,
+  externalTeamId,
+  teamName,
+  label,
+  size = "sm",
+  shouldRevealOnGroupHover = false,
+  className,
+}: FavoriteToggleButtonProps) {
+  const teamKey = makeTeamKey(sport, externalTeamId);
+  const isActive = useIsFavorite(teamKey);
+  const targetName = label ?? teamName ?? "팀";
   const ariaLabel = `${targetName} 즐겨찾기 ${isActive ? "해제" : "추가"}`;
 
   const handleClick = (event: MouseEvent<HTMLButtonElement>): void => {
     event.stopPropagation();
-
-    if (props.kind === "league") {
-      toggleLeagueFavorite(props.leagueCode);
-      return;
-    }
-
-    toggleTeamFavorite(props.sport, props.externalTeamId, props.teamName);
+    toggleTeamFavorite(sport, externalTeamId, teamName);
   };
 
   return (

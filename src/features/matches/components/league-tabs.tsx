@@ -1,8 +1,6 @@
 "use client";
 
-import { Star } from "lucide-react";
 import Link from "next/link";
-import { useFavorites } from "@/features/favorites/hooks/use-favorites";
 import type { Sport } from "@/lib/db/schema";
 import { LEAGUE_BY_CODE } from "@/lib/sports";
 import { cn } from "@/lib/utils";
@@ -30,13 +28,12 @@ const NAV_ARIA_LABEL_BY_SPORT: Record<Sport, string> = {
 const getFilterLabel = (value: LeagueFilterValue): string =>
   value === "all" ? "전체" : LEAGUE_BY_CODE[value].name;
 
-/** Horizontal league filter tabs with active highlight and favorite indicator. */
+/** Horizontal league filter tabs with active highlight. */
 export function LeagueTabs({
   sport,
   selectedLeague,
   buildHref,
 }: LeagueTabsProps) {
-  const { isHydrated, isLeagueFavorite } = useFavorites();
   const leagueOptions = LEAGUE_FILTER_ORDER_BY_SPORT[sport];
 
   return (
@@ -46,10 +43,6 @@ export function LeagueTabs({
     >
       {leagueOptions.map((leagueOption) => {
         const isActive = leagueOption === selectedLeague;
-        const isFavorited =
-          leagueOption !== "all" &&
-          isHydrated &&
-          isLeagueFavorite(leagueOption);
 
         return (
           <Link
@@ -65,19 +58,6 @@ export function LeagueTabs({
             )}
           >
             <span>{getFilterLabel(leagueOption)}</span>
-            {isFavorited ? (
-              <>
-                <Star
-                  className={cn(
-                    "size-3 shrink-0",
-                    isActive ? "text-amber-300" : "text-favorite",
-                  )}
-                  fill="currentColor"
-                  aria-hidden="true"
-                />
-                <span className="sr-only"> (즐겨찾기)</span>
-              </>
-            ) : null}
           </Link>
         );
       })}

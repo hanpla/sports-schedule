@@ -154,7 +154,6 @@ export const HomeFeaturedCard = memo(function HomeFeaturedCard({
         <div className="flex min-w-0 items-center justify-end gap-1.5">
           {!isHomeTbd ? (
             <FavoriteToggleButton
-              kind="team"
               sport={match.sport}
               externalTeamId={match.homeTeamId}
               teamName={match.homeTeamName}
@@ -222,7 +221,6 @@ export const HomeFeaturedCard = memo(function HomeFeaturedCard({
           </span>
           {!isAwayTbd ? (
             <FavoriteToggleButton
-              kind="team"
               sport={match.sport}
               externalTeamId={match.awayTeamId}
               teamName={match.awayTeamName}

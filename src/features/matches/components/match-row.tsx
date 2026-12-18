@@ -206,7 +206,6 @@ export const MatchRow = memo(function MatchRow({
           </span>
           {!isHomeTbd ? (
             <FavoriteToggleButton
-              kind="team"
               sport={match.sport}
               externalTeamId={match.homeTeamId}
               teamName={match.homeTeamName}
@@ -278,7 +277,6 @@ export const MatchRow = memo(function MatchRow({
           </span>
           {!isAwayTbd ? (
             <FavoriteToggleButton
-              kind="team"
               sport={match.sport}
               externalTeamId={match.awayTeamId}
               teamName={match.awayTeamName}

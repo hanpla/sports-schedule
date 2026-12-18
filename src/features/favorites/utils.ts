@@ -1,4 +1,4 @@
-import type { LeagueCode, Sport } from "@/lib/db/schema";
+import type { Sport } from "@/lib/db/schema";
 import { SPORT_CODES } from "@/lib/sports";
 import type { FavoritesStorage, TeamKey } from "./types";
 
@@ -29,20 +29,15 @@ export const parseTeamKey = (
   return { sport, externalTeamId };
 };
 
-/** Determine whether a match belongs to any favorited league or team. */
+/** Determine whether either team in a match is favorited. */
 export const isMatchFavorited = (
   match: {
     sport: Sport;
-    leagueCode: LeagueCode;
     homeTeamId: string;
     awayTeamId: string;
   },
   favorites: FavoritesStorage,
 ): boolean => {
-  if (favorites.leagueCodes.includes(match.leagueCode)) {
-    return true;
-  }
-
   const homeKey = makeTeamKey(match.sport, match.homeTeamId);
   const awayKey = makeTeamKey(match.sport, match.awayTeamId);
 
@@ -64,31 +59,13 @@ export const isMatchTeamFavoritedWithSet = (
   teamKeySet.has(makeTeamKey(match.sport, match.homeTeamId)) ||
   teamKeySet.has(makeTeamKey(match.sport, match.awayTeamId));
 
-/** Determine whether a match belongs to any favorited league or team using O(1) Set lookups. */
-export const isMatchFavoritedWithSets = (
-  match: {
-    sport: Sport;
-    leagueCode: LeagueCode;
-    homeTeamId: string;
-    awayTeamId: string;
-  },
-  leagueSet: ReadonlySet<LeagueCode>,
-  teamKeySet: ReadonlySet<string>,
-): boolean => {
-  if (leagueSet.has(match.leagueCode)) {
-    return true;
-  }
-
-  return isMatchTeamFavoritedWithSet(match, teamKeySet);
-};
-
-/** Return whether the user has saved at least one league or team favorite. */
+/** Return whether the user has saved at least one team favorite. */
 export const hasAnyFavorites = (favorites: FavoritesStorage): boolean =>
-  favorites.leagueCodes.length > 0 || favorites.teamKeys.length > 0;
+  favorites.teamKeys.length > 0;
 
-/** Count total favorited leagues and teams. */
+/** Count total favorited teams. */
 export const getFavoritesCount = (favorites: FavoritesStorage): number =>
-  favorites.leagueCodes.length + favorites.teamKeys.length;
+  favorites.teamKeys.length;
 
 /** Provide a readable fallback team label when no cached team name exists. */
 export const getFavoriteTeamFallbackName = (

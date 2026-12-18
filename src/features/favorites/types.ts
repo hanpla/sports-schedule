@@ -1,10 +1,9 @@
-import type { LeagueCode, Sport } from "@/lib/db/schema";
+import type { Sport } from "@/lib/db/schema";
 
 export type TeamKey = `${Sport}:${string}`;
 
 export type FavoritesStorage = {
   version: 1;
-  leagueCodes: LeagueCode[];
   teamKeys: string[];
 };
 

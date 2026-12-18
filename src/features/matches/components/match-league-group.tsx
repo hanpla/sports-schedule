@@ -5,7 +5,6 @@ import {
   SurfacePanelHeader,
   SurfacePanelList,
 } from "@/components/common/surface-panel";
-import { FavoriteToggleButton } from "@/features/favorites/components/favorite-toggle-button";
 import type { LeagueMatchGroup } from "../utils";
 import { LeagueEmblem } from "./emblem";
 import { MatchRow } from "./match-row";
@@ -40,13 +39,6 @@ export function MatchLeagueGroup({
             {group.matches.length}
           </span>
         </div>
-
-        <FavoriteToggleButton
-          kind="league"
-          leagueCode={group.leagueCode}
-          label={group.leagueName}
-          size="sm"
-        />
       </SurfacePanelHeader>
 
       <SurfacePanelList>

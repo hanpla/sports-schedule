@@ -13,12 +13,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import {
-  LEAGUES,
-  LEAGUES_BY_SPORT,
-  SPORT_CODES,
-  SPORT_META,
-} from "@/lib/sports";
+import { SPORT_META } from "@/lib/sports";
 import { cn } from "@/lib/utils";
 import { useFavorites } from "../hooks/use-favorites";
 import {
@@ -26,23 +21,19 @@ import {
   parseTeamKey,
 } from "../utils";
 
-/** Sheet dialog for managing favorited leagues and teams. */
+/** Sheet dialog for managing favorited teams. */
 export function FavoritesManagerSheet() {
   const {
     favorites,
     teamLabels,
     isHydrated,
     totalCount,
-    isLeagueFavorite,
-    toggleLeague,
     removeTeam,
     clearAll,
   } = useFavorites();
 
-  const leaguesHeadingId = useId();
   const teamsHeadingId = useId();
   const displayCount = isHydrated ? totalCount : 0;
-  const leagueCount = isHydrated ? favorites.leagueCodes.length : 0;
   const savedTeamKeys = isHydrated ? favorites.teamKeys : [];
 
   return (
@@ -81,74 +72,11 @@ export function FavoritesManagerSheet() {
             즐겨찾기
           </SheetTitle>
           <SheetDescription className="text-xs leading-relaxed text-muted-foreground">
-            관심 리그와 팀 경기를 홈에서 빠르게 모아볼 수 있습니다.
+            관심 팀 경기를 홈에서 빠르게 모아볼 수 있습니다.
           </SheetDescription>
         </SheetHeader>
 
         <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
-          <section aria-labelledby={leaguesHeadingId} className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3
-                id={leaguesHeadingId}
-                className="text-sm font-semibold text-foreground"
-              >
-                리그 즐겨찾기
-              </h3>
-              <span className="text-xs font-medium text-muted-foreground tabular-nums">
-                {leagueCount}/{LEAGUES.length}
-              </span>
-            </div>
-
-            <div className="space-y-4">
-              {SPORT_CODES.map((sport) => {
-                const sportMeta = SPORT_META[sport];
-                const leagues = LEAGUES_BY_SPORT[sport];
-
-                return (
-                  <div key={sport} className="space-y-2">
-                    <span className="block text-xs font-semibold text-muted-foreground">
-                      {sportMeta.label}
-                    </span>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      {leagues.map((league) => {
-                        const isSelected =
-                          isHydrated && isLeagueFavorite(league.code);
-
-                        return (
-                          <button
-                            key={league.code}
-                            type="button"
-                            aria-pressed={isSelected}
-                            onClick={() => toggleLeague(league.code)}
-                            className={cn(
-                              "flex items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-                              isSelected
-                                ? "border-favorite-border bg-favorite-surface font-semibold text-foreground"
-                                : "border-border bg-surface font-medium text-muted-foreground hover:bg-surface-subtle hover:text-foreground",
-                            )}
-                          >
-                            <span className="truncate">{league.name}</span>
-                            <Star
-                              className={cn(
-                                "size-3.5 shrink-0",
-                                isSelected
-                                  ? "text-favorite"
-                                  : "text-muted-foreground/45",
-                              )}
-                              fill={isSelected ? "currentColor" : "none"}
-                              aria-hidden="true"
-                            />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
           <section aria-labelledby={teamsHeadingId} className="space-y-3">
             <div className="flex items-center justify-between">
               <h3

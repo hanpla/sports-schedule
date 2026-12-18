@@ -1,23 +1,16 @@
 "use client";
 
-import type { LeagueCode, Sport } from "@/lib/db/schema";
-import { LEAGUE_CODES } from "@/lib/sports";
+import type { Sport } from "@/lib/db/schema";
 import type { FavoritesStorage } from "./types";
 import { makeTeamKey } from "./utils";
 
 export const FAVORITES_STORAGE_KEY = "sports-schedule:favorites:v1";
 export const FAVORITE_TEAM_LABELS_KEY = "sports-schedule:favorite-team-labels:v1";
 
-export const EMPTY_FAVORITES: FavoritesStorage = { version: 1, leagueCodes: [], teamKeys: [] };
+export const EMPTY_FAVORITES: FavoritesStorage = { version: 1, teamKeys: [] };
 export const EMPTY_TEAM_LABELS: Record<string, string> = {};
 
-export type FavoriteSets = {
-  leagueSet: ReadonlySet<LeagueCode>;
-  teamKeySet: ReadonlySet<string>;
-};
-
-const EMPTY_SETS: FavoriteSets = { leagueSet: new Set<LeagueCode>(), teamKeySet: new Set<string>() };
-const VALID_LEAGUE_SET: ReadonlySet<string> = new Set(LEAGUE_CODES);
+const EMPTY_TEAM_KEY_SET: ReadonlySet<string> = new Set<string>();
 const listeners = new Set<() => void>();
 const keyListeners = new Map<string, Set<() => void>>();
 
@@ -26,13 +19,10 @@ let isStorageListenerAttached = false;
 let totalKeyListenerCount = 0;
 let favoritesState: FavoritesStorage = EMPTY_FAVORITES;
 let teamLabelsState: Record<string, string> = EMPTY_TEAM_LABELS;
-let setsState: FavoriteSets = EMPTY_SETS;
+let teamKeySetState: ReadonlySet<string> = EMPTY_TEAM_KEY_SET;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-
-const isLeagueCode = (value: unknown): value is LeagueCode =>
-  typeof value === "string" && VALID_LEAGUE_SET.has(value);
 
 const safeReadJson = (storageKey: string): unknown => {
   try {
@@ -45,12 +35,11 @@ const safeReadJson = (storageKey: string): unknown => {
 };
 
 const parseFavorites = (parsed: unknown): FavoritesStorage => {
-  if (!isRecord(parsed) || parsed.version !== 1 || !Array.isArray(parsed.leagueCodes) || !Array.isArray(parsed.teamKeys)) {
+  if (!isRecord(parsed) || parsed.version !== 1 || !Array.isArray(parsed.teamKeys)) {
     return EMPTY_FAVORITES;
   }
-  const leagueCodes = Array.from(new Set(parsed.leagueCodes.filter(isLeagueCode)));
   const teamKeys = Array.from(new Set(parsed.teamKeys.filter((v): v is string => typeof v === "string")));
-  return leagueCodes.length === 0 && teamKeys.length === 0 ? EMPTY_FAVORITES : { version: 1, leagueCodes, teamKeys };
+  return teamKeys.length === 0 ? EMPTY_FAVORITES : { version: 1, teamKeys };
 };
 
 const parseTeamLabels = (parsed: unknown): Record<string, string> => {
@@ -71,9 +60,9 @@ const ensureLoaded = (): void => {
   isLoaded = true;
   favoritesState = parseFavorites(safeReadJson(FAVORITES_STORAGE_KEY));
   teamLabelsState = parseTeamLabels(safeReadJson(FAVORITE_TEAM_LABELS_KEY));
-  setsState = favoritesState === EMPTY_FAVORITES
-    ? EMPTY_SETS
-    : { leagueSet: new Set(favoritesState.leagueCodes), teamKeySet: new Set(favoritesState.teamKeys) };
+  teamKeySetState = favoritesState === EMPTY_FAVORITES
+    ? EMPTY_TEAM_KEY_SET
+    : new Set(favoritesState.teamKeys);
 };
 
 const persistJson = (key: string, value: unknown, shouldRemove: boolean): void => {
@@ -87,11 +76,11 @@ const persistJson = (key: string, value: unknown, shouldRemove: boolean): void =
 };
 
 const commitFavorites = (next: FavoritesStorage): void => {
-  const isEmpty = next.leagueCodes.length === 0 && next.teamKeys.length === 0;
+  const isEmpty = next.teamKeys.length === 0;
   favoritesState = isEmpty ? EMPTY_FAVORITES : next;
-  setsState = isEmpty
-    ? EMPTY_SETS
-    : { leagueSet: new Set(favoritesState.leagueCodes), teamKeySet: new Set(favoritesState.teamKeys) };
+  teamKeySetState = isEmpty
+    ? EMPTY_TEAM_KEY_SET
+    : new Set(favoritesState.teamKeys);
   persistJson(FAVORITES_STORAGE_KEY, favoritesState, isEmpty);
 };
 
@@ -172,54 +161,25 @@ export const getTeamLabelsSnapshot = (): Record<string, string> => {
 };
 export const getTeamLabelsServerSnapshot = (): Record<string, string> => EMPTY_TEAM_LABELS;
 
-export const getFavoriteSets = (): FavoriteSets => {
+export const getFavoriteTeamKeySet = (): ReadonlySet<string> => {
   ensureLoaded();
-  return setsState;
+  return teamKeySetState;
 };
+export const getFavoriteTeamKeySetServerSnapshot = (): ReadonlySet<string> => EMPTY_TEAM_KEY_SET;
 
-export const isFavoriteKeyActive = (key: string): boolean => {
+export const isFavoriteKeyActive = (teamKey: string): boolean => {
   ensureLoaded();
-  if (key.startsWith("league:")) {
-    const code = key.slice(7);
-    return isLeagueCode(code) && setsState.leagueSet.has(code);
-  }
-  return key.startsWith("team:") && setsState.teamKeySet.has(key.slice(5));
-};
-
-export const removeLeagueFavorite = (leagueCode: LeagueCode): void => {
-  ensureLoaded();
-  if (!setsState.leagueSet.has(leagueCode)) return;
-  commitFavorites({
-    version: 1,
-    leagueCodes: favoritesState.leagueCodes.filter((code) => code !== leagueCode),
-    teamKeys: favoritesState.teamKeys,
-  });
-  notifyListeners(`league:${leagueCode}`);
-};
-
-export const toggleLeagueFavorite = (leagueCode: LeagueCode): void => {
-  ensureLoaded();
-  if (setsState.leagueSet.has(leagueCode)) {
-    removeLeagueFavorite(leagueCode);
-    return;
-  }
-  commitFavorites({
-    version: 1,
-    leagueCodes: [...favoritesState.leagueCodes, leagueCode],
-    teamKeys: favoritesState.teamKeys,
-  });
-  notifyListeners(`league:${leagueCode}`);
+  return teamKeySetState.has(teamKey);
 };
 
 export const removeTeamFavorite = (teamKey: string): void => {
   ensureLoaded();
-  const hasTeam = setsState.teamKeySet.has(teamKey);
+  const hasTeam = teamKeySetState.has(teamKey);
   const hasLabel = Object.prototype.hasOwnProperty.call(teamLabelsState, teamKey);
   if (!hasTeam && !hasLabel) return;
   if (hasTeam) {
     commitFavorites({
       version: 1,
-      leagueCodes: favoritesState.leagueCodes,
       teamKeys: favoritesState.teamKeys.filter((key) => key !== teamKey),
     });
   }
@@ -228,20 +188,20 @@ export const removeTeamFavorite = (teamKey: string): void => {
     delete nextLabels[teamKey];
     commitTeamLabels(nextLabels);
   }
-  notifyListeners(`team:${teamKey}`);
+  notifyListeners(teamKey);
 };
 
 export const toggleTeamFavorite = (sport: Sport, externalTeamId: string, teamName?: string): void => {
   ensureLoaded();
   const teamKey = makeTeamKey(sport, externalTeamId);
-  if (setsState.teamKeySet.has(teamKey)) {
+  if (teamKeySetState.has(teamKey)) {
     removeTeamFavorite(teamKey);
     return;
   }
   const trimmedName = teamName?.trim();
   if (trimmedName) commitTeamLabels({ ...teamLabelsState, [teamKey]: trimmedName });
-  commitFavorites({ version: 1, leagueCodes: favoritesState.leagueCodes, teamKeys: [...favoritesState.teamKeys, teamKey] });
-  notifyListeners(`team:${teamKey}`);
+  commitFavorites({ version: 1, teamKeys: [...favoritesState.teamKeys, teamKey] });
+  notifyListeners(teamKey);
 };
 
 export const clearAllFavorites = (): void => {
