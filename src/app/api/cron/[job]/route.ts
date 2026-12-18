@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { runCurateFeatured } from "@/features/featured/server/curate-featured";
+import type { FeaturedCurationRunResult } from "@/features/featured/types";
 import { verifyCronAuthorization } from "@/features/sync/server/cron-auth";
 import { runSyncLive } from "@/features/sync/server/sync-live";
 import { runSyncSchedule } from "@/features/sync/server/sync-schedule";
@@ -7,10 +9,13 @@ import type { SyncRunResult } from "@/features/sync/types";
 
 export const maxDuration = 60;
 
-const CRON_JOB_RUNNERS: Record<string, () => Promise<SyncRunResult>> = {
+type CronJobResult = SyncRunResult | FeaturedCurationRunResult;
+
+const CRON_JOB_RUNNERS: Record<string, () => Promise<CronJobResult>> = {
   "sync-live": runSyncLive,
   "sync-schedule": runSyncSchedule,
   "sync-season": runSyncSeason,
+  "sync-featured": runCurateFeatured,
 };
 
 export async function POST(

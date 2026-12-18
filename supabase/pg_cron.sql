@@ -64,7 +64,8 @@ BEGIN
     'sports-sync-schedule',
     'sports-sync-live',
     'sports-cron-log-cleanup',
-    'sports-keepalive-ping'
+    'sports-keepalive-ping',
+    'sports-sync-featured'
   ]
   LOOP
     IF EXISTS (SELECT 1 FROM cron.job WHERE jobname = v_job_name) THEN
@@ -178,6 +179,45 @@ SELECT cron.schedule(
   $$
   SELECT 1;
   $$
+);
+
+-- 4.6 Daily AI featured match curation (10 minutes after KST 06:00 sync-schedule)
+-- Schedule: 10 21 * * * (UTC 21:10 = KST 06:10)
+SELECT cron.schedule(
+  'sports-sync-featured',
+  '10 21 * * *',
+  $cron$
+  DO $$
+  BEGIN
+    IF EXISTS (
+      SELECT 1
+      FROM public.matches
+      WHERE is_featured = true
+         OR status = 'LIVE'
+         OR (
+           status = 'SCHEDULED'
+           AND match_date_kst BETWEEN (now() AT TIME ZONE 'Asia/Seoul')::date
+                                  AND ((now() AT TIME ZONE 'Asia/Seoul')::date + 6)
+         )
+    ) THEN
+      PERFORM net.http_post(
+        url := rtrim(
+          (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'sports_schedule_app_url' LIMIT 1),
+          '/'
+        ) || '/api/cron/sync-featured',
+        headers := jsonb_build_object(
+          'Content-Type', 'application/json',
+          'Authorization', 'Bearer ' || (
+            SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'sports_schedule_cron_secret' LIMIT 1
+          )
+        ),
+        body := '{}'::jsonb,
+        timeout_milliseconds := 55000
+      );
+    END IF;
+  END
+  $$;
+  $cron$
 );
 
 -- 5. Read-only verification query
