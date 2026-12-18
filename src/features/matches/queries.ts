@@ -7,6 +7,7 @@ import {
   gt,
   gte,
   inArray,
+  isNotNull,
   lt,
   lte,
   ne,
@@ -18,6 +19,7 @@ import { getDb } from "@/lib/db/client";
 import { SPORT_VALUES, leagues, matches } from "@/lib/db/schema";
 import type { LeagueCode, MatchStatus, Sport } from "@/lib/db/schema";
 import type {
+  FeaturedMatchItem,
   FootballCalendarDaySummary,
   LiveMatchPatch,
   MatchCardItem,
@@ -348,4 +350,44 @@ export async function getActiveLiveMatchPatches(): Promise<LiveMatchPatch[]> {
     statusDetail: row.statusDetail,
     updatedAtIso: row.updatedAt.toISOString(),
   }));
+}
+
+/**
+ * Fetches cached AI-curated featured matches ordered by featured rank and kickoff time.
+ * Intentionally includes finished featured matches until the next daily batch clears them.
+ */
+export async function getFeaturedMatches(): Promise<FeaturedMatchItem[]> {
+  "use cache";
+  cacheTag("matches-featured");
+  cacheLife({ stale: 300, revalidate: 600, expire: 86400 });
+
+  const db = getDb();
+  const rows = await db
+    .select({
+      ...matchCardSelect,
+      featuredRank: matches.featuredRank,
+      featuredReason: matches.featuredReason,
+      featuredUpdatedAt: matches.featuredUpdatedAt,
+    })
+    .from(matches)
+    .innerJoin(leagues, eq(matches.leagueCode, leagues.code))
+    .where(and(eq(matches.isFeatured, true), isNotNull(matches.featuredReason)))
+    .orderBy(asc(matches.featuredRank), asc(matches.startTime));
+
+  const items: FeaturedMatchItem[] = [];
+  for (const row of rows) {
+    const trimmedReason = row.featuredReason?.trim() ?? "";
+    if (!trimmedReason) continue;
+
+    items.push({
+      ...toMatchCardItem(row),
+      featuredRank: row.featuredRank ?? 99,
+      featuredReason: trimmedReason,
+      featuredUpdatedAtIso: row.featuredUpdatedAt
+        ? row.featuredUpdatedAt.toISOString()
+        : null,
+    });
+  }
+
+  return items;
 }

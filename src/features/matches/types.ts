@@ -54,8 +54,15 @@ export type LeagueFilterValue = "all" | LeagueCode;
 
 export type HomeSectionDirection = "up" | "down";
 
+export type FeaturedMatchItem = MatchCardItem & {
+  featuredRank: number;
+  featuredReason: string;
+  featuredUpdatedAtIso: string | null;
+};
+
 export type HomeSectionPreferences = {
   version: 1;
   order: Sport[];
   hiddenSports: Sport[];
+  shouldShowFeatured: boolean;
 };

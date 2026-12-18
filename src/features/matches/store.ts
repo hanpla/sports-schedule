@@ -10,6 +10,7 @@ export const DEFAULT_HOME_SECTION_PREFERENCES: HomeSectionPreferences = {
   version: 1,
   order: [...SPORT_CODES],
   hiddenSports: [],
+  shouldShowFeatured: true,
 };
 
 const EMPTY_HIDDEN_SPORT_SET: ReadonlySet<Sport> = new Set<Sport>();
@@ -30,7 +31,9 @@ const isSport = (value: unknown): value is Sport =>
 const isDefaultPreferences = (
   order: readonly Sport[],
   hiddenSports: readonly Sport[],
+  shouldShowFeatured: boolean,
 ): boolean =>
+  shouldShowFeatured &&
   hiddenSports.length === 0 &&
   order.length === SPORT_CODES.length &&
   order.every((sport, idx) => sport === SPORT_CODES[idx]);
@@ -93,11 +96,16 @@ const parseHomeSectionPreferences = (parsed: unknown): HomeSectionPreferences =>
     hiddenSports = hiddenSports.filter((sport) => sport !== firstSport);
   }
 
-  if (isDefaultPreferences(order, hiddenSports)) {
+  const shouldShowFeatured =
+    typeof parsed.shouldShowFeatured === "boolean"
+      ? parsed.shouldShowFeatured
+      : true;
+
+  if (isDefaultPreferences(order, hiddenSports, shouldShowFeatured)) {
     return DEFAULT_HOME_SECTION_PREFERENCES;
   }
 
-  return { version: 1, order, hiddenSports };
+  return { version: 1, order, hiddenSports, shouldShowFeatured };
 };
 
 const ensureLoaded = (): void => {
@@ -175,6 +183,7 @@ export const toggleHomeSportVisibility = (sport: Sport): void => {
       version: 1,
       order: preferencesState.order,
       hiddenSports: preferencesState.hiddenSports.filter((item) => item !== sport),
+      shouldShowFeatured: preferencesState.shouldShowFeatured,
     });
     notifyListeners();
     return;
@@ -187,6 +196,18 @@ export const toggleHomeSportVisibility = (sport: Sport): void => {
     version: 1,
     order: preferencesState.order,
     hiddenSports: [...preferencesState.hiddenSports, sport],
+    shouldShowFeatured: preferencesState.shouldShowFeatured,
+  });
+  notifyListeners();
+};
+
+export const toggleHomeFeaturedVisibility = (): void => {
+  ensureLoaded();
+  commitPreferences({
+    version: 1,
+    order: preferencesState.order,
+    hiddenSports: preferencesState.hiddenSports,
+    shouldShowFeatured: !preferencesState.shouldShowFeatured,
   });
   notifyListeners();
 };
@@ -211,6 +232,7 @@ export const moveHomeSport = (sport: Sport, direction: HomeSectionDirection): vo
     version: 1,
     order: nextOrder,
     hiddenSports: preferencesState.hiddenSports,
+    shouldShowFeatured: preferencesState.shouldShowFeatured,
   });
   notifyListeners();
 };

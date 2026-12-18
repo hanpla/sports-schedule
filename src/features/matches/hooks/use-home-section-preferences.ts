@@ -11,6 +11,7 @@ import {
   moveHomeSport,
   resetHomeSectionPreferences,
   subscribeHomeSectionPreferences,
+  toggleHomeFeaturedVisibility,
   toggleHomeSportVisibility,
 } from "../store";
 
@@ -57,8 +58,10 @@ export const useHomeSectionPreferences = () => {
     hiddenCount: hiddenSportSet.size,
     isHydrated,
     isCustomized: preferences !== DEFAULT_HOME_SECTION_PREFERENCES,
+    shouldShowFeatured: preferences.shouldShowFeatured,
     isSportVisible,
     toggleSportVisibility: toggleHomeSportVisibility,
+    toggleFeaturedVisibility: toggleHomeFeaturedVisibility,
     moveSport: moveHomeSport,
     resetPreferences: resetHomeSectionPreferences,
   };

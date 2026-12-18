@@ -25,16 +25,30 @@ export function HomeSectionSettingsSheet() {
     hiddenCount,
     isHydrated,
     isCustomized,
+    shouldShowFeatured,
     isSportVisible,
     toggleSportVisibility,
+    toggleFeaturedVisibility,
     moveSport,
     resetPreferences,
   } = useHomeSectionPreferences();
 
   const sectionsHeadingId = useId();
+  const featuredHeadingId = useId();
   const helperTextId = useId();
   const displayOrder = isHydrated ? order : SPORT_CODES;
   const displayVisibleCount = isHydrated ? visibleCount : SPORT_CODES.length;
+  const displayShouldShowFeatured = isHydrated ? shouldShowFeatured : true;
+
+  const triggerAriaLabel = !isHydrated
+    ? "홈 섹션 설정"
+    : hiddenCount > 0 && !shouldShowFeatured
+      ? `홈 섹션 설정 (${hiddenCount}개 숨김, AI 추천 경기 숨김)`
+      : hiddenCount > 0
+        ? `홈 섹션 설정 (${hiddenCount}개 숨김)`
+        : !shouldShowFeatured
+          ? "홈 섹션 설정 (AI 추천 경기 숨김)"
+          : "홈 섹션 설정";
 
   return (
     <Sheet>
@@ -43,11 +57,7 @@ export function HomeSectionSettingsSheet() {
           variant="outline"
           size="sm"
           className="h-8 gap-1.5 px-2.5 text-xs font-medium"
-          aria-label={
-            isHydrated && hiddenCount > 0
-              ? `홈 섹션 설정 (${hiddenCount}개 숨김)`
-              : "홈 섹션 설정"
-          }
+          aria-label={triggerAriaLabel}
         >
           <SlidersHorizontal
             className={cn(
@@ -83,8 +93,9 @@ export function HomeSectionSettingsSheet() {
             홈 섹션 설정
           </SheetTitle>
           <SheetDescription className="text-xs leading-relaxed text-muted-foreground">
-            홈 화면에 표시할 종목과 순서를 설정할 수 있습니다. 숨긴 종목은 상단
-            진행 중 영역에서도 제외됩니다.
+            홈 화면에 표시할 종목과 순서, AI 추천 경기 표시 여부를 설정할 수
+            있습니다. 숨긴 종목은 상단 진행 중 영역과 AI 추천 경기에서도
+            제외됩니다.
           </SheetDescription>
         </SheetHeader>
 
@@ -221,6 +232,76 @@ export function HomeSectionSettingsSheet() {
               최소 1개 종목은 항상 표시됩니다. 숨긴 종목의 즐겨찾기한 팀 경기는
               그대로 유지됩니다.
             </p>
+          </section>
+
+          <section aria-labelledby={featuredHeadingId} className="space-y-3">
+            <h3
+              id={featuredHeadingId}
+              className="text-sm font-semibold text-foreground"
+            >
+              AI 추천 경기
+            </h3>
+
+            <div
+              className={cn(
+                "flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 transition-colors",
+                displayShouldShowFeatured
+                  ? "border-border bg-surface"
+                  : "border-border-subtle bg-surface-subtle/60",
+              )}
+            >
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      "text-sm font-medium",
+                      displayShouldShowFeatured
+                        ? "text-foreground"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    AI 추천 경기 표시
+                  </span>
+                  {!displayShouldShowFeatured ? (
+                    <Badge
+                      variant="secondary"
+                      size="xs"
+                      className="text-muted-foreground"
+                    >
+                      숨김
+                    </Badge>
+                  ) : null}
+                </div>
+                <p className="text-xs leading-snug text-muted-foreground">
+                  진행 중 영역 아래에 이번 주 주목 경기를 카드로 표시합니다.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={displayShouldShowFeatured}
+                aria-label="AI 추천 경기 표시"
+                disabled={!isHydrated}
+                onClick={toggleFeaturedVisibility}
+                className={cn(
+                  "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45",
+                  displayShouldShowFeatured
+                    ? "border-transparent bg-primary"
+                    : "border-transparent bg-muted-foreground/70",
+                )}
+              >
+                <span
+                  className={cn(
+                    "pointer-events-none block size-3.5 rounded-full bg-surface shadow-xs transition-transform motion-reduce:transition-none",
+                    displayShouldShowFeatured
+                      ? "translate-x-4.5"
+                      : "translate-x-0.5",
+                  )}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
           </section>
         </div>
 
