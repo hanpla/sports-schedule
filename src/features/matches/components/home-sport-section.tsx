@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { SectionHeader } from "@/components/common/section-header";
 import type { Sport } from "@/lib/db/schema";
 import { SPORT_META } from "@/lib/sports";
+import { cn } from "@/lib/utils";
 import type { MatchCardItem, NearestMatchHint } from "../types";
 import { ExpandableMatchPanel } from "./expandable-match-panel";
 
@@ -79,12 +80,21 @@ export function HomeSportSection({
     <section aria-labelledby={headingId} className="space-y-3">
       <SectionHeader
         id={headingId}
+        leading={
+          <span
+            className={cn(
+              "h-4 w-[3px] shrink-0",
+              sport === "football" ? "bg-football" : "bg-lol",
+            )}
+            aria-hidden="true"
+          />
+        }
         title={sportMeta.label}
         meta={`${matches.length}경기`}
         action={
           <Link
             href={sportHref}
-            className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+            className="inline-flex items-center gap-1 rounded-sm px-1.5 py-1 text-xs font-semibold text-muted-foreground transition-colors duration-150 ease-out hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span>전체 보기</span>
             <ArrowRight className="size-3.5" aria-hidden="true" />

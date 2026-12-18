@@ -43,20 +43,17 @@ export const HomeFeaturedCard = memo(function HomeFeaturedCard({
   return (
     <article
       className={cn(
-        "flex flex-col overflow-hidden rounded-xl border bg-surface transition-colors",
-        isLive ? "border-live-border bg-live-surface/25" : "border-border",
+        "flex flex-col overflow-hidden rounded-sm border bg-surface transition-colors duration-150 ease-out",
+        isLive
+          ? "border-live-border border-t-2 border-t-live bg-live-surface/25 hover:bg-live-surface/40"
+          : match.sport === "football"
+            ? "border-border border-t-2 border-t-football hover:border-x-foreground/30 hover:border-b-foreground/30"
+            : "border-border border-t-2 border-t-lol hover:border-x-foreground/30 hover:border-b-foreground/30",
       )}
     >
       {/* Top meta bar */}
-      <div className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
+      <div className="flex items-center justify-between gap-2 border-b border-border-subtle px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span
-            className={cn(
-              "size-2 shrink-0 rounded-full",
-              match.sport === "football" ? "bg-football" : "bg-lol",
-            )}
-            aria-hidden="true"
-          />
           <LeagueEmblem
             leagueCode={match.leagueCode}
             leagueName={match.leagueName}
@@ -64,7 +61,7 @@ export const HomeFeaturedCard = memo(function HomeFeaturedCard({
             size={15}
           />
           <span
-            className="truncate text-[11px] font-medium text-muted-foreground"
+            className="truncate text-[11px] font-semibold text-muted-foreground"
             title={metaTitle}
           >
             {match.leagueName}
@@ -87,7 +84,11 @@ export const HomeFeaturedCard = memo(function HomeFeaturedCard({
               ) : null}
             </Badge>
           ) : isFinished ? (
-            <Badge variant="secondary" size="xs" className="text-muted-foreground">
+            <Badge
+              variant="secondary"
+              size="xs"
+              className="text-muted-foreground"
+            >
               종료
             </Badge>
           ) : isPostponed ? (
@@ -106,7 +107,7 @@ export const HomeFeaturedCard = memo(function HomeFeaturedCard({
 
           <time
             dateTime={match.startTimeIso}
-            className="tabular-nums text-[11px] font-medium text-muted-foreground"
+            className="font-mono tabular-nums text-[11px] font-medium text-muted-foreground"
           >
             {dateTimeLabel}
           </time>
@@ -114,7 +115,7 @@ export const HomeFeaturedCard = memo(function HomeFeaturedCard({
       </div>
 
       {/* Matchup body */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3.5 py-2.5">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2.5 px-4 py-4">
         <div className="flex min-w-0 items-center justify-end gap-1.5">
           {!isHomeTbd ? (
             <FavoriteToggleButton
@@ -126,7 +127,7 @@ export const HomeFeaturedCard = memo(function HomeFeaturedCard({
           ) : null}
           <span
             className={cn(
-              "truncate text-right text-[13px] sm:text-sm",
+              "truncate text-right text-[13.5px] tracking-tight sm:text-[15px]",
               homeNameClass,
             )}
             title={match.homeTeamName}
@@ -136,26 +137,26 @@ export const HomeFeaturedCard = memo(function HomeFeaturedCard({
           <TeamEmblem
             name={match.homeTeamName}
             logoUrl={match.homeTeamLogo}
-            size={24}
+            size={28}
           />
         </div>
 
         <div className="flex shrink-0 items-center justify-center px-1 tabular-nums">
           {hasNumericScore ? (
             isLive ? (
-              <span className="inline-flex items-center gap-1 rounded border border-live-border bg-live-surface px-2 py-0.5 text-sm font-bold text-live">
+              <span className="inline-flex items-center gap-1.5 rounded-[3px] border border-live-border bg-live-surface px-2.5 py-1 font-display text-[22px] leading-none font-bold text-live tabular-nums">
                 <span>{match.homeScore}</span>
                 <span aria-hidden="true">:</span>
                 <span>{match.awayScore}</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-[15px]">
+              <span className="inline-flex items-center gap-1.5 font-display text-[24px] leading-none tabular-nums tracking-tight">
                 <span className={getScoreToneClass(isHomeWinner, isAwayWinner)}>
                   {match.homeScore}
                 </span>
                 <span
                   aria-hidden="true"
-                  className="text-xs text-muted-foreground/60"
+                  className="text-muted-foreground/60"
                 >
                   :
                 </span>
@@ -165,8 +166,8 @@ export const HomeFeaturedCard = memo(function HomeFeaturedCard({
               </span>
             )
           ) : (
-            <span className="text-xs font-semibold text-muted-foreground">
-              vs
+            <span className="font-mono text-[11px] font-semibold tracking-[0.14em] uppercase text-muted-foreground">
+              VS
             </span>
           )}
         </div>
@@ -175,10 +176,13 @@ export const HomeFeaturedCard = memo(function HomeFeaturedCard({
           <TeamEmblem
             name={match.awayTeamName}
             logoUrl={match.awayTeamLogo}
-            size={24}
+            size={28}
           />
           <span
-            className={cn("truncate text-[13px] sm:text-sm", awayNameClass)}
+            className={cn(
+              "truncate text-[13.5px] tracking-tight sm:text-[15px]",
+              awayNameClass,
+            )}
             title={match.awayTeamName}
           >
             {match.awayTeamName}
@@ -194,9 +198,9 @@ export const HomeFeaturedCard = memo(function HomeFeaturedCard({
         </div>
       </div>
 
-      {/* Bottom AI one-line reason */}
-      <div className="mt-auto border-t border-border-subtle bg-surface-subtle/50 px-3.5 py-2.5">
-        <p className="line-clamp-2 text-xs font-medium leading-relaxed text-foreground">
+      {/* Bottom AI editorial pick reason */}
+      <div className="mt-auto border-t border-border-subtle px-4 py-3">
+        <p className="line-clamp-2 border-l-2 border-foreground/30 pl-2.5 text-xs font-medium leading-relaxed text-foreground/90">
           {match.featuredReason}
         </p>
       </div>

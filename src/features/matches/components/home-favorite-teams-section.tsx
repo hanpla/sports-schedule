@@ -25,7 +25,7 @@ export function HomeFavoriteTeamsSection({
         id={headingId}
         leading={
           <Star
-            className="size-4 shrink-0 text-favorite"
+            className="size-3.5 shrink-0 text-favorite"
             fill="currentColor"
             aria-hidden="true"
           />

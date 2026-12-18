@@ -6,6 +6,7 @@ import {
   SurfacePanelHeader,
   SurfacePanelList,
 } from "@/components/common/surface-panel";
+import { Badge } from "@/components/ui/badge";
 import { useFavorites } from "@/features/favorites/hooks/use-favorites";
 import { isMatchTeamFavoritedWithSet } from "@/features/favorites/utils";
 import { formatKoreanDateLabel } from "@/lib/date";
@@ -163,16 +164,25 @@ export function HomeWeekView({
       : `${formatKoreanDateLabel(startDate)} – ${formatKoreanDateLabel(endDate)}`;
 
   return (
-    <div className="space-y-6">
-      {/* Top bar: weekly title + range + section settings */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-          <h1 className="text-base font-bold tracking-tight text-foreground sm:text-lg">
+    <div className="space-y-8">
+      {/* Swiss Editorial Masthead: weekly title + range + live count + section settings */}
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-border-strong pb-3.5">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
             이번 주 일정
           </h1>
-          <span className="tabular-nums text-xs font-medium text-muted-foreground">
+          <span className="font-mono text-xs font-medium text-muted-foreground tabular-nums">
             {weekRangeLabel}
           </span>
+          {liveMatches.length > 0 ? (
+            <Badge
+              variant="live"
+              size="xs"
+              className="self-center font-mono tabular-nums"
+            >
+              LIVE {liveMatches.length}
+            </Badge>
+          ) : null}
         </div>
 
         <HomeSectionSettingsSheet />
@@ -193,14 +203,14 @@ export function HomeWeekView({
               />
               <h2
                 id={liveHeadingId}
-                className="text-xs font-bold tracking-tight text-live"
+                className="font-mono text-[11px] font-semibold tracking-wider text-live"
               >
                 진행 중
               </h2>
-              <span className="tabular-nums text-xs font-semibold text-live">
-                {liveMatches.length}
-              </span>
             </div>
+            <span className="font-mono text-[11px] font-semibold text-live tabular-nums">
+              {liveMatches.length}경기
+            </span>
           </SurfacePanelHeader>
 
           <SurfacePanelList>
@@ -227,7 +237,7 @@ export function HomeWeekView({
       ) : null}
 
       {/* 3. Full 7-day weekly schedule by sport */}
-      <div className="space-y-6">
+      <div className="space-y-8">
         {visibleSports.map((sport) => {
           const section = sportSectionMap[sport];
           return (
