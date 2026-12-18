@@ -37,7 +37,7 @@ export function SheetOverlay({
     <DialogPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        "sheet-overlay fixed inset-0 z-50 bg-foreground/35 backdrop-blur-[1px]",
+        "sheet-overlay fixed inset-0 z-50 bg-foreground/40 backdrop-blur-[1px]",
         className,
       )}
       {...props}
@@ -71,7 +71,7 @@ export function SheetContent({
         {children}
         <DialogPrimitive.Close
           aria-label="닫기"
-          className="absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-150 ease-out hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <X className="size-4" aria-hidden="true" />
           <span className="sr-only">닫기</span>
@@ -85,7 +85,10 @@ export function SheetHeader({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-header"
-      className={cn("flex flex-col gap-1 border-b border-border px-5 py-4", className)}
+      className={cn(
+        "flex flex-col gap-1 border-b-2 border-border-strong px-5 py-4",
+        className,
+      )}
       {...props}
     />
   );
@@ -95,7 +98,10 @@ export function SheetFooter({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-footer"
-      className={cn("mt-auto flex flex-col gap-2 border-t border-border px-5 py-3.5", className)}
+      className={cn(
+        "mt-auto flex flex-col gap-2 border-t border-border bg-surface-subtle/50 px-5 py-3.5",
+        className,
+      )}
       {...props}
     />
   );
@@ -108,7 +114,10 @@ export function SheetTitle({
   return (
     <DialogPrimitive.Title
       data-slot="sheet-title"
-      className={cn("text-base font-semibold text-foreground", className)}
+      className={cn(
+        "text-base font-extrabold tracking-tight text-foreground",
+        className,
+      )}
       {...props}
     />
   );
@@ -121,7 +130,7 @@ export function SheetDescription({
   return (
     <DialogPrimitive.Description
       data-slot="sheet-description"
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn("text-xs leading-relaxed text-muted-foreground", className)}
       {...props}
     />
   );
