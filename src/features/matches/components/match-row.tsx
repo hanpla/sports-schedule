@@ -53,17 +53,17 @@ export const MatchRow = memo(function MatchRow({
   return (
     <div
       className={cn(
-        "group/match px-3.5 py-2.5 transition-colors hover:bg-surface-subtle/50 sm:px-4",
+        "group/match px-3.5 py-3 transition-colors duration-150 ease-out hover:bg-surface-subtle/60 sm:px-4 sm:py-2.5",
         isLive &&
-          "border-l-2 border-l-live bg-live-surface/35 hover:bg-live-surface/55",
+          "border-l-[3px] border-l-live bg-live-surface/40 hover:bg-live-surface/65",
       )}
     >
-      <div className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[100px_1fr_76px_1fr_112px] sm:gap-y-0">
+      <div className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[112px_1fr_88px_1fr_124px] sm:gap-y-0">
         {/* Cell 1: Time / Live status */}
         <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-1.5 text-[11px] sm:block">
           {isLive ? (
             <>
-              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold text-live sm:gap-1.5 sm:font-bold">
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-[11px] font-semibold tracking-wider text-live sm:gap-1.5">
                 <span
                   className="size-1.5 animate-pulse rounded-full bg-live motion-reduce:animate-none"
                   aria-hidden="true"
@@ -71,7 +71,7 @@ export const MatchRow = memo(function MatchRow({
                 LIVE
               </span>
               {match.statusDetail ? (
-                <span className="truncate font-semibold text-live tabular-nums sm:block sm:font-medium sm:text-live/90">
+                <span className="truncate font-mono text-[11px] font-medium text-live/90 tabular-nums sm:block">
                   <span className="sm:hidden">· </span>
                   {match.statusDetail}
                 </span>
@@ -82,12 +82,12 @@ export const MatchRow = memo(function MatchRow({
               <time
                 dateTime={match.startTimeIso}
                 className={cn(
-                  "shrink-0 whitespace-nowrap tabular-nums font-medium sm:block sm:text-[13px] sm:leading-tight",
+                  "shrink-0 whitespace-nowrap font-mono text-[12px] tracking-tight tabular-nums sm:block sm:text-[13px] sm:leading-tight",
                   isCanceled
                     ? "text-muted-foreground line-through"
                     : isFinished
                       ? "text-muted-foreground"
-                      : "text-foreground sm:font-semibold",
+                      : "font-semibold text-foreground",
                 )}
               >
                 {compactDate ? (
@@ -98,7 +98,7 @@ export const MatchRow = memo(function MatchRow({
               {compactDate || statusLabel ? (
                 <span
                   className={cn(
-                    "truncate tabular-nums text-[11px] text-muted-foreground sm:block",
+                    "truncate font-mono text-[11px] text-muted-foreground tabular-nums sm:block",
                     !statusLabel && "hidden sm:block",
                   )}
                 >
@@ -111,7 +111,7 @@ export const MatchRow = memo(function MatchRow({
                   {statusLabel ? (
                     <span
                       className={cn(
-                        isPostponed && "font-medium text-amber-800",
+                        isPostponed && "font-medium text-postponed",
                         isCanceled && "line-through sm:no-underline",
                       )}
                     >
@@ -136,7 +136,7 @@ export const MatchRow = memo(function MatchRow({
                   size={15}
                 />
                 <span
-                  className="truncate text-[11px] text-muted-foreground sm:font-medium"
+                  className="truncate text-[11px] font-medium text-muted-foreground"
                   title={
                     match.round
                       ? `${match.leagueName} · ${match.round}`
@@ -151,7 +151,7 @@ export const MatchRow = memo(function MatchRow({
               </>
             ) : (
               <span
-                className="truncate text-[11px] text-muted-foreground"
+                className="truncate text-[11px] font-medium text-muted-foreground"
                 title={match.round ?? undefined}
               >
                 {match.round}
@@ -165,11 +165,11 @@ export const MatchRow = memo(function MatchRow({
           <TeamEmblem
             name={match.homeTeamName}
             logoUrl={match.homeTeamLogo}
-            size={20}
+            size={22}
           />
           <span
             className={cn(
-              "truncate text-[13px] sm:text-right sm:text-[13.5px]",
+              "truncate text-[13.5px] tracking-tight sm:text-right sm:text-[14px]",
               homeNameClass,
             )}
           >
@@ -186,50 +186,36 @@ export const MatchRow = memo(function MatchRow({
           ) : null}
         </div>
 
-        {/* Cell 4: Score / vs */}
+        {/* Cell 4: Score / VS */}
         <div className="col-start-3 row-start-2 row-span-2 flex flex-col items-end justify-center gap-1.5 tabular-nums sm:col-start-3 sm:row-start-1 sm:row-span-1 sm:flex-row sm:items-center sm:justify-center sm:gap-0">
           {hasNumericScore ? (
             isLive ? (
-              <span className="flex flex-col items-end gap-1.5 text-sm font-bold text-live sm:inline-flex sm:flex-row sm:items-center sm:gap-1 sm:rounded sm:border sm:border-live-border sm:bg-live-surface sm:px-2 sm:py-0.5">
-                <span className="leading-5 sm:leading-normal">
-                  {match.homeScore}
-                </span>
+              <span className="flex flex-col items-end gap-1.5 font-display text-[19px] leading-5 font-bold text-live tabular-nums sm:inline-flex sm:flex-row sm:items-center sm:gap-1.5 sm:rounded-[3px] sm:border sm:border-live-border sm:bg-live-surface sm:px-2 sm:py-1 sm:text-[21px] sm:leading-none">
+                <span>{match.homeScore}</span>
                 <span aria-hidden="true" className="hidden sm:inline">
                   :
                 </span>
-                <span className="leading-5 sm:leading-normal">
-                  {match.awayScore}
-                </span>
+                <span>{match.awayScore}</span>
               </span>
             ) : (
-              <span className="flex flex-col items-end gap-1.5 text-sm sm:inline-flex sm:flex-row sm:items-center sm:gap-1.5 sm:text-[15px]">
-                <span
-                  className={cn(
-                    "leading-5 sm:leading-normal",
-                    getScoreToneClass(isHomeWinner, isAwayWinner),
-                  )}
-                >
+              <span className="flex flex-col items-end gap-1.5 font-display text-[19px] leading-5 tracking-tight tabular-nums sm:inline-flex sm:flex-row sm:items-center sm:gap-1.5 sm:text-[22px] sm:leading-none">
+                <span className={getScoreToneClass(isHomeWinner, isAwayWinner)}>
                   {match.homeScore}
                 </span>
                 <span
                   aria-hidden="true"
-                  className="hidden text-xs text-muted-foreground/60 sm:inline"
+                  className="hidden text-muted-foreground/60 sm:inline"
                 >
                   :
                 </span>
-                <span
-                  className={cn(
-                    "leading-5 sm:leading-normal",
-                    getScoreToneClass(isAwayWinner, isHomeWinner),
-                  )}
-                >
+                <span className={getScoreToneClass(isAwayWinner, isHomeWinner)}>
                   {match.awayScore}
                 </span>
               </span>
             )
           ) : (
-            <span className="text-[11px] font-medium text-muted-foreground sm:text-xs">
-              vs
+            <span className="font-mono text-[10px] font-semibold tracking-[0.14em] uppercase text-muted-foreground">
+              VS
             </span>
           )}
         </div>
@@ -239,10 +225,13 @@ export const MatchRow = memo(function MatchRow({
           <TeamEmblem
             name={match.awayTeamName}
             logoUrl={match.awayTeamLogo}
-            size={20}
+            size={22}
           />
           <span
-            className={cn("truncate text-[13px] sm:text-[13.5px]", awayNameClass)}
+            className={cn(
+              "truncate text-[13.5px] tracking-tight sm:text-[14px]",
+              awayNameClass,
+            )}
           >
             {match.awayTeamName}
           </span>

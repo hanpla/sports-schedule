@@ -67,7 +67,7 @@ export const TeamEmblem = memo(function TeamEmblem({
       aria-hidden="true"
       style={{ width: size, height: size }}
       className={cn(
-        "inline-flex shrink-0 select-none items-center justify-center rounded-full border border-border bg-surface-subtle text-[10px] font-semibold tracking-tight text-foreground",
+        "inline-flex shrink-0 select-none items-center justify-center rounded-full border border-border bg-surface-subtle font-display text-[10px] font-bold tracking-tight text-foreground",
         className,
       )}
     >
@@ -80,7 +80,7 @@ export const TeamEmblem = memo(function TeamEmblem({
       logoUrl={logoUrl}
       size={size}
       wrapperClassName={cn(
-        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface",
+        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full",
         className,
       )}
       fallback={fallback}
@@ -116,7 +116,7 @@ export const LeagueEmblem = memo(function LeagueEmblem({
       aria-hidden="true"
       style={{ minWidth: size, height: size }}
       className={cn(
-        "inline-flex shrink-0 select-none items-center justify-center rounded border border-border bg-surface-subtle px-1 text-[10px] font-bold leading-none tracking-tight",
+        "inline-flex shrink-0 select-none items-center justify-center rounded-[3px] border border-border bg-surface-subtle px-1 font-mono text-[9.5px] font-bold leading-none tracking-tight",
         isEwc ? "text-lol" : "text-foreground",
         className,
       )}
@@ -130,7 +130,7 @@ export const LeagueEmblem = memo(function LeagueEmblem({
       logoUrl={effectiveLogoUrl}
       size={size}
       wrapperClassName={cn(
-        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-sm",
+        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[3px]",
         className,
       )}
       fallback={fallback}

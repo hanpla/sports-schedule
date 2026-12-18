@@ -54,7 +54,7 @@ export function ExpandableMatchPanel({
           type="button"
           aria-expanded={isExpanded}
           onClick={handleToggleExpand}
-          className="flex w-full items-center justify-center gap-1.5 border-t border-border-subtle bg-surface-subtle/40 py-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          className="flex w-full items-center justify-center gap-1.5 border-t border-border-subtle bg-surface-subtle/45 py-2.5 text-xs font-semibold text-muted-foreground transition-colors duration-150 ease-out hover:bg-surface-subtle hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
           {isExpanded ? (
             <>
@@ -63,7 +63,7 @@ export function ExpandableMatchPanel({
             </>
           ) : (
             <>
-              <span className="tabular-nums">
+              <span className="font-mono tabular-nums">
                 더보기 (+{remainingCount}경기)
               </span>
               <ChevronDown className="size-3.5" aria-hidden="true" />

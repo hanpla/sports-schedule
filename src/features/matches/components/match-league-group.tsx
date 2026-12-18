@@ -33,13 +33,13 @@ export function MatchLeagueGroup({
             logoUrl={group.leagueLogoUrl}
             size={16}
           />
-          <h3 className="truncate text-xs font-semibold tracking-tight text-foreground">
+          <h3 className="truncate text-xs font-bold tracking-tight text-foreground">
             {group.leagueName}
           </h3>
-          <span className="tabular-nums text-[11px] text-muted-foreground">
-            {group.matches.length}
-          </span>
         </div>
+        <span className="shrink-0 font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
+          {group.matches.length}경기
+        </span>
       </SurfacePanelHeader>
 
       <SurfacePanelList>

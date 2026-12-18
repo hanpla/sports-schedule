@@ -46,7 +46,7 @@ export const FavoriteToggleButton = memo(function FavoriteToggleButton({
       title={ariaLabel}
       onClick={handleClick}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-md transition-[color,background-color,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+        "inline-flex shrink-0 items-center justify-center rounded-sm transition-[color,background-color,opacity] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
         size === "sm" ? "size-7 sm:size-6" : "size-8",
         isActive
           ? "opacity-100 text-favorite hover:bg-favorite-surface"
