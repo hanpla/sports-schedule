@@ -4,7 +4,7 @@ import type { Sport } from "@/lib/db/schema";
 import type { FeaturedCandidateMatch } from "./types";
 
 export const MAX_FEATURED_PER_SPORT = 2;
-export const VERTEX_AI_TIMEOUT_MS = 25_000;
+export const VERTEX_AI_TIMEOUT_MS = 50_000;
 
 const SPORT_LABELS: Record<Sport, string> = {
   football: "해외축구",

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { getVercelOidcToken } from "@vercel/oidc";
 import { ExternalAccountClient } from "google-auth-library";
 
@@ -91,6 +91,9 @@ export const requestFeaturedSelectionsForSport = async (
       tools: [{ googleSearch: {} }],
       responseMimeType: "application/json",
       responseJsonSchema: FEATURED_RESPONSE_JSON_SCHEMA,
+      thinkingConfig: {
+        thinkingLevel: ThinkingLevel.MEDIUM,
+      },
       temperature: 0.3,
     },
   });

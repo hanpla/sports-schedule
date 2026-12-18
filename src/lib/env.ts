@@ -89,7 +89,7 @@ export const getVertexAiEnv = (): VertexAiEnv => {
   }
 
   const location = readOptionalTrimmedEnv("GCP_LOCATION") ?? "global";
-  const model = readOptionalTrimmedEnv("GCP_VERTEX_MODEL") ?? "gemini-4-neon";
+  const model = readOptionalTrimmedEnv("GCP_VERTEX_MODEL") ?? "gemini-4-hydrogen";
 
   const wifEntries = [
     ["GCP_PROJECT_NUMBER", readOptionalTrimmedEnv("GCP_PROJECT_NUMBER")],
