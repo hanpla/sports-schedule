@@ -14,6 +14,7 @@ import { useHomeSectionPreferences } from "../hooks/use-home-section-preferences
 import { useLivePolling } from "../hooks/use-live-polling";
 import type {
   FeaturedMatchItem,
+  LiveMatchPatch,
   MatchCardItem,
   NearestMatchHint,
 } from "../types";
@@ -32,6 +33,34 @@ export type HomeWeekViewProps = {
   lolNextHint: NearestMatchHint | null;
 };
 
+const applyLivePatchToFeatured = (
+  match: FeaturedMatchItem,
+  patch: LiveMatchPatch | undefined,
+): FeaturedMatchItem => {
+  if (!patch) {
+    return match;
+  }
+
+  const baseUpdatedMs = Date.parse(match.updatedAtIso);
+  const patchUpdatedMs = Date.parse(patch.updatedAtIso);
+  if (
+    !Number.isNaN(baseUpdatedMs) &&
+    !Number.isNaN(patchUpdatedMs) &&
+    patchUpdatedMs < baseUpdatedMs
+  ) {
+    return match;
+  }
+
+  return {
+    ...match,
+    homeScore: patch.homeScore,
+    awayScore: patch.awayScore,
+    status: patch.status,
+    statusDetail: patch.statusDetail,
+    updatedAtIso: patch.updatedAtIso,
+  };
+};
+
 /** Interactive weekly scoreboard dashboard with live polling and favorite teams overview. */
 export function HomeWeekView({
   initialMatches,
@@ -46,31 +75,10 @@ export function HomeWeekView({
   const { order, shouldShowFeatured, visibleSports, hiddenSportSet } =
     useHomeSectionPreferences();
 
-  const pollingInputMatches = useMemo(() => {
-    if (initialFeaturedMatches.length === 0) {
-      return initialMatches;
-    }
-    const seenIds = new Set(initialMatches.map((match) => match.id));
-    const extraFeaturedMatches = initialFeaturedMatches.filter(
-      (match) => !seenIds.has(match.id),
-    );
-    return extraFeaturedMatches.length === 0
-      ? initialMatches
-      : [...initialMatches, ...extraFeaturedMatches];
-  }, [initialMatches, initialFeaturedMatches]);
-
-  const { matches: polledMatches } = useLivePolling(pollingInputMatches);
+  const { matches, patchMap } = useLivePolling(initialMatches, {
+    extraTrackedMatches: initialFeaturedMatches,
+  });
   const { teamKeySet, isHydrated } = useFavorites();
-
-  const polledById = useMemo(
-    () => new Map(polledMatches.map((match) => [match.id, match])),
-    [polledMatches],
-  );
-
-  const matches = useMemo(
-    () => initialMatches.map((match) => polledById.get(match.id) ?? match),
-    [initialMatches, polledById],
-  );
 
   const visibleFeaturedMatches = useMemo(() => {
     if (!shouldShowFeatured || initialFeaturedMatches.length === 0) {
@@ -81,20 +89,7 @@ export function HomeWeekView({
 
     return initialFeaturedMatches
       .filter((match) => !hiddenSportSet.has(match.sport))
-      .map((match): FeaturedMatchItem => {
-        const polled = polledById.get(match.id);
-        if (!polled) {
-          return match;
-        }
-        return {
-          ...match,
-          homeScore: polled.homeScore,
-          awayScore: polled.awayScore,
-          status: polled.status,
-          statusDetail: polled.statusDetail,
-          updatedAtIso: polled.updatedAtIso,
-        };
-      })
+      .map((match) => applyLivePatchToFeatured(match, patchMap[match.id]))
       .sort((a, b) => {
         const orderDiff =
           (sportOrderMap.get(a.sport) ?? 99) -
@@ -112,7 +107,7 @@ export function HomeWeekView({
     initialFeaturedMatches,
     order,
     hiddenSportSet,
-    polledById,
+    patchMap,
   ]);
 
   const shouldShowFavoriteTeams = isHydrated && teamKeySet.size > 0;
