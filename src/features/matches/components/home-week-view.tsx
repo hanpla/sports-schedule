@@ -9,9 +9,12 @@ import {
 import { useFavorites } from "@/features/favorites/hooks/use-favorites";
 import { isMatchTeamFavoritedWithSet } from "@/features/favorites/utils";
 import { formatKoreanDateLabel } from "@/lib/date";
+import type { Sport } from "@/lib/db/schema";
+import { useHomeSectionPreferences } from "../hooks/use-home-section-preferences";
 import { useLivePolling } from "../hooks/use-live-polling";
 import type { MatchCardItem, NearestMatchHint } from "../types";
 import { HomeFavoriteTeamsSection } from "./home-favorite-teams-section";
+import { HomeSectionSettingsSheet } from "./home-section-settings-sheet";
 import { HomeSportSection } from "./home-sport-section";
 import { MatchRow } from "./match-row";
 
@@ -35,12 +38,17 @@ export function HomeWeekView({
 
   const { matches } = useLivePolling(initialMatches);
   const { teamKeySet, isHydrated } = useFavorites();
+  const { visibleSports, hiddenSportSet } = useHomeSectionPreferences();
 
   const shouldShowFavoriteTeams = isHydrated && teamKeySet.size > 0;
 
   const liveMatches = useMemo(
-    () => matches.filter((match) => match.status === "LIVE"),
-    [matches],
+    () =>
+      matches.filter(
+        (match) =>
+          match.status === "LIVE" && !hiddenSportSet.has(match.sport),
+      ),
+    [matches, hiddenSportSet],
   );
 
   const favoriteTeamMatches = useMemo(
@@ -63,6 +71,20 @@ export function HomeWeekView({
     [matches],
   );
 
+  const sportSectionMap: Record<
+    Sport,
+    { matches: MatchCardItem[]; nextHint: NearestMatchHint | null }
+  > = {
+    football: {
+      matches: footballMatches,
+      nextHint: footballNextHint,
+    },
+    lol: {
+      matches: lolMatches,
+      nextHint: lolNextHint,
+    },
+  };
+
   const startDate = weekDates[0] ?? todayKst;
   const endDate = weekDates[weekDates.length - 1] ?? todayKst;
   const weekRangeLabel =
@@ -72,14 +94,18 @@ export function HomeWeekView({
 
   return (
     <div className="space-y-6">
-      {/* Top bar: weekly title + range */}
-      <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-        <h1 className="text-base font-bold tracking-tight text-foreground sm:text-lg">
-          이번 주 일정
-        </h1>
-        <span className="tabular-nums text-xs font-medium text-muted-foreground">
-          {weekRangeLabel}
-        </span>
+      {/* Top bar: weekly title + range + section settings */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <h1 className="text-base font-bold tracking-tight text-foreground sm:text-lg">
+            이번 주 일정
+          </h1>
+          <span className="tabular-nums text-xs font-medium text-muted-foreground">
+            {weekRangeLabel}
+          </span>
+        </div>
+
+        <HomeSectionSettingsSheet />
       </div>
 
       {/* 1. LIVE matches highlighted panel */}
@@ -127,17 +153,17 @@ export function HomeWeekView({
 
       {/* 3. Full 7-day weekly schedule by sport */}
       <div className="space-y-6">
-        <HomeSportSection
-          sport="football"
-          matches={footballMatches}
-          nextHint={footballNextHint}
-        />
-
-        <HomeSportSection
-          sport="lol"
-          matches={lolMatches}
-          nextHint={lolNextHint}
-        />
+        {visibleSports.map((sport) => {
+          const section = sportSectionMap[sport];
+          return (
+            <HomeSportSection
+              key={sport}
+              sport={sport}
+              matches={section.matches}
+              nextHint={section.nextHint}
+            />
+          );
+        })}
       </div>
     </div>
   );
