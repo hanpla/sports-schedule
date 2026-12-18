@@ -51,7 +51,7 @@ export function LeagueTabs({
             onClick={() => onSelectLeague(leagueOption)}
             aria-pressed={isActive}
             className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+              "inline-flex shrink-0 items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs whitespace-nowrap transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
               isActive
                 ? "border-primary bg-primary font-semibold text-primary-foreground"
                 : "border-transparent bg-transparent font-medium text-muted-foreground hover:bg-surface-subtle hover:text-foreground",

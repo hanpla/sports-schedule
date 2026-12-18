@@ -134,12 +134,8 @@ async function LolMonthContent({
 
 export default function LolPage({ searchParams }: LolPageProps) {
   return (
-    <div>
-      <h1 className="sr-only">리그 오브 레전드 일정</h1>
-
-      <Suspense fallback={<LolMonthSkeleton />}>
-        <LolMonthContent searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <Suspense fallback={<LolMonthSkeleton />}>
+      <LolMonthContent searchParams={searchParams} />
+    </Suspense>
   );
 }

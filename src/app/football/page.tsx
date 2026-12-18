@@ -118,12 +118,8 @@ async function FootballDayContent({ searchParams }: FootballPageProps) {
 /** Football daily schedule page (`/football?date=YYYY-MM-DD&league=...`). */
 export default function FootballPage({ searchParams }: FootballPageProps) {
   return (
-    <div>
-      <h1 className="sr-only">해외축구 일정</h1>
-
-      <Suspense fallback={<FootballDaySkeleton />}>
-        <FootballDayContent searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <Suspense fallback={<FootballDaySkeleton />}>
+      <FootballDayContent searchParams={searchParams} />
+    </Suspense>
   );
 }

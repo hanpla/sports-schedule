@@ -146,7 +146,7 @@ export function MonthCalendarPopover({
         popoverTarget={popoverId}
         aria-expanded={isOpen}
         aria-label={`${selectedYear}년 ${selectedMonth}월 달력 ${isOpen ? "닫기" : "열기"}`}
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-sm font-bold text-foreground tabular-nums transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+        className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-border bg-surface px-2.5 text-sm font-bold text-foreground tabular-nums transition-colors duration-150 ease-out hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
       >
         <CalendarDays
           className="size-3.5 text-muted-foreground"
@@ -171,7 +171,7 @@ export function MonthCalendarPopover({
         popover="auto"
         onToggle={handleToggle}
         aria-label={`${selectedYear}년 ${selectedMonth}월 달력`}
-        className="calendar-popover w-[min(19rem,calc(100vw-2rem))] rounded-lg border border-border bg-surface text-foreground shadow-lg"
+        className="calendar-popover w-[min(19rem,calc(100vw-2rem))] rounded-sm border border-border bg-surface text-foreground shadow-lg"
       >
         {isOpen ? (
           <div className="p-3">
@@ -181,7 +181,7 @@ export function MonthCalendarPopover({
                 scroll={false}
                 onClick={handleClosePopover}
                 aria-label={`이전 달 (${prevYearMonth.year}년 ${prevYearMonth.month}월)`}
-                className="inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+                className="inline-flex size-7 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-150 ease-out hover:bg-surface-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
               >
                 <ChevronLeft className="size-4" aria-hidden="true" />
               </Link>
@@ -195,7 +195,7 @@ export function MonthCalendarPopover({
                 scroll={false}
                 onClick={handleClosePopover}
                 aria-label={`다음 달 (${nextYearMonth.year}년 ${nextYearMonth.month}월)`}
-                className="inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+                className="inline-flex size-7 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-150 ease-out hover:bg-surface-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
               >
                 <ChevronRight className="size-4" aria-hidden="true" />
               </Link>
@@ -207,9 +207,9 @@ export function MonthCalendarPopover({
                   key={label}
                   className={
                     label === "일"
-                      ? "text-rose-700"
+                      ? "text-sunday"
                       : label === "토"
-                        ? "text-sky-700"
+                        ? "text-saturday"
                         : "text-muted-foreground"
                   }
                 >
@@ -247,9 +247,9 @@ export function MonthCalendarPopover({
                     ? cn(
                         "font-semibold",
                         weekday === "일"
-                          ? "text-rose-700"
+                          ? "text-sunday"
                           : weekday === "토"
-                            ? "text-sky-700"
+                            ? "text-saturday"
                             : "text-foreground",
                       )
                     : "font-normal text-muted-foreground";
@@ -265,11 +265,11 @@ export function MonthCalendarPopover({
                     ariaCurrent={isSelected ? "date" : undefined}
                     ariaLabel={dayLabel}
                     className={cn(
-                      "flex h-9 flex-col items-center justify-center gap-0.5 rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+                      "flex h-9 flex-col items-center justify-center gap-0.5 rounded-sm border transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
                       isSelected
                         ? "border-primary bg-primary text-primary-foreground"
                         : isToday
-                          ? "border-foreground/40 bg-surface hover:bg-surface-subtle"
+                          ? "border-foreground/45 bg-surface hover:bg-surface-subtle"
                           : hasMatches
                             ? "border-transparent bg-surface hover:bg-surface-subtle"
                             : "border-transparent bg-transparent hover:bg-surface-subtle/60",
@@ -277,7 +277,7 @@ export function MonthCalendarPopover({
                   >
                     <span
                       className={cn(
-                        "tabular-nums text-xs leading-none",
+                        "font-mono tabular-nums text-xs leading-none",
                         numberColorClass,
                       )}
                     >
@@ -289,11 +289,11 @@ export function MonthCalendarPopover({
                         "size-1.5 rounded-full",
                         hasLive
                           ? isSelected
-                            ? "bg-rose-400"
+                            ? "bg-live-border"
                             : "bg-live"
                           : hasMatches
                             ? isSelected
-                              ? "bg-emerald-400"
+                              ? "bg-football-border"
                               : "bg-football"
                             : "bg-transparent",
                       )}
@@ -303,7 +303,7 @@ export function MonthCalendarPopover({
               })}
             </div>
 
-            <div className="mt-2.5 flex items-center justify-between border-t border-border-subtle pt-2 text-[11px] text-muted-foreground">
+            <div className="mt-2.5 flex items-center justify-between border-t border-border-subtle pt-2 font-mono text-[11px] text-muted-foreground">
               <div className="flex items-center gap-2.5">
                 <span className="inline-flex items-center gap-1">
                   <span
@@ -330,7 +330,7 @@ export function MonthCalendarPopover({
                   canSelectDateLocally={canSelectDateLocally}
                   onSelectDate={onSelectDate}
                   onClosePopover={handleClosePopover}
-                  className="rounded-xs font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="rounded-sm font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                 >
                   오늘로 이동
                 </PopoverDateTarget>

@@ -158,11 +158,32 @@ export function LolMonthView({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-2 border-b-2 border-border-strong pb-3.5">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span
+            className="h-5 w-[3px] shrink-0 self-center bg-lol"
+            aria-hidden="true"
+          />
+          <h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+            LoL
+          </h1>
+          <span className="font-mono text-xs font-medium text-muted-foreground">
+            LCK · FST · MSI · EWC · 월즈
+          </span>
+        </div>
+
+        {liveCount > 0 ? (
+          <Badge variant="live" size="xs" className="font-mono tabular-nums">
+            LIVE {liveCount}
+          </Badge>
+        ) : null}
+      </div>
+
       {/* 2-tier controls */}
       <section
         aria-label="기간 및 리그 필터"
-        className="rounded-lg border border-border bg-surface"
+        className="rounded-sm border border-border bg-surface"
       >
         <div className="p-3 sm:p-3.5">
           <MonthTabs
@@ -186,13 +207,7 @@ export function LolMonthView({
       <SectionHeader
         title={`${selectedYear}년 ${selectedMonth}월`}
         meta={`${leagueSummaryLabel} · ${matches.length}경기`}
-      >
-        {liveCount > 0 ? (
-          <Badge variant="live" className="tabular-nums">
-            LIVE {liveCount}
-          </Badge>
-        ) : null}
-      </SectionHeader>
+      />
 
       {/* Match list or empty state */}
       {matches.length === 0 ? (
@@ -238,7 +253,7 @@ export function LolMonthView({
               >
                 <SurfacePanelHeader>
                   <div className="flex items-center gap-2">
-                    <h3 className="tabular-nums text-xs font-semibold tracking-tight text-foreground">
+                    <h3 className="tabular-nums text-xs font-bold tracking-tight text-foreground">
                       {formatKoreanDateLabel(group.date)}
                     </h3>
                     {isToday ? (
@@ -247,13 +262,13 @@ export function LolMonthView({
                       <Badge
                         variant="outline"
                         size="xs"
-                        className="border-lol/25 bg-lol/10 text-lol"
+                        className="border-lol-border bg-lol-surface text-lol"
                       >
                         다음 경기
                       </Badge>
                     ) : null}
                   </div>
-                  <span className="tabular-nums text-[11px] text-muted-foreground">
+                  <span className="font-mono tabular-nums text-[11px] font-medium text-muted-foreground">
                     {group.matches.length}경기
                   </span>
                 </SurfacePanelHeader>
