@@ -1,6 +1,6 @@
 "use client";
 
-import { type ToggleEvent, useId, useRef, useState } from "react";
+import { type ReactNode, type ToggleEvent, useId, useRef, useState } from "react";
 import {
   CalendarDays,
   ChevronDown,
@@ -21,20 +21,72 @@ import type {
   FootballCalendarDaySummary,
   LeagueFilterValue,
 } from "../types";
+import { buildFootballHref } from "../utils";
 
 export type MonthCalendarPopoverProps = {
   selectedDate: string;
   todayKst: string;
   selectedLeague: LeagueFilterValue;
   calendarByDate: Record<string, FootballCalendarDaySummary>;
+  canSelectDateLocally: (dateStr: string) => boolean;
+  onSelectDate: (dateStr: string) => void;
 };
 
-const buildFootballHref = (
-  date: string,
-  league: LeagueFilterValue,
-): string => `/football?date=${date}&league=${league}`;
-
 const pad2 = (value: number): string => String(value).padStart(2, "0");
+
+type PopoverDateTargetProps = {
+  targetDate: string;
+  selectedLeague: LeagueFilterValue;
+  canSelectDateLocally: (dateStr: string) => boolean;
+  onSelectDate: (dateStr: string) => void;
+  onClosePopover: () => void;
+  className: string;
+  ariaLabel?: string;
+  ariaCurrent?: "date";
+  children: ReactNode;
+};
+
+function PopoverDateTarget({
+  targetDate,
+  selectedLeague,
+  canSelectDateLocally,
+  onSelectDate,
+  onClosePopover,
+  className,
+  ariaLabel,
+  ariaCurrent,
+  children,
+}: PopoverDateTargetProps) {
+  if (canSelectDateLocally(targetDate)) {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          onSelectDate(targetDate);
+          onClosePopover();
+        }}
+        aria-current={ariaCurrent}
+        aria-label={ariaLabel}
+        className={className}
+      >
+        {children}
+      </button>
+    );
+  }
+
+  return (
+    <Link
+      href={buildFootballHref(targetDate, selectedLeague)}
+      scroll={false}
+      onClick={onClosePopover}
+      aria-current={ariaCurrent}
+      aria-label={ariaLabel}
+      className={className}
+    >
+      {children}
+    </Link>
+  );
+}
 
 /** Native popover monthly calendar trigger and grid for jumping to any football match date. */
 export function MonthCalendarPopover({
@@ -42,6 +94,8 @@ export function MonthCalendarPopover({
   todayKst,
   selectedLeague,
   calendarByDate,
+  canSelectDateLocally,
+  onSelectDate,
 }: MonthCalendarPopoverProps) {
   const popoverId = useId();
   const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -119,163 +173,171 @@ export function MonthCalendarPopover({
         aria-label={`${selectedYear}년 ${selectedMonth}월 달력`}
         className="calendar-popover w-[min(19rem,calc(100vw-2rem))] rounded-lg border border-border bg-surface text-foreground shadow-lg"
       >
-        <div className="p-3">
-          <div className="flex items-center justify-between gap-2 pb-2.5">
-            <Link
-              href={buildFootballHref(prevTargetDate, selectedLeague)}
-              scroll={false}
-              aria-label={`이전 달 (${prevYearMonth.year}년 ${prevYearMonth.month}월)`}
-              className="inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
-            >
-              <ChevronLeft className="size-4" aria-hidden="true" />
-            </Link>
-
-            <span className="text-sm font-bold text-foreground tabular-nums">
-              {selectedYear}년 {selectedMonth}월
-            </span>
-
-            <Link
-              href={buildFootballHref(nextTargetDate, selectedLeague)}
-              scroll={false}
-              aria-label={`다음 달 (${nextYearMonth.year}년 ${nextYearMonth.month}월)`}
-              className="inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
-            >
-              <ChevronRight className="size-4" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-7 gap-1 border-t border-border-subtle pt-2 pb-1 text-center text-[11px] font-medium">
-            {KST_WEEKDAY_LABELS.map((label) => (
-              <span
-                key={label}
-                className={
-                  label === "일"
-                    ? "text-rose-700"
-                    : label === "토"
-                      ? "text-sky-700"
-                      : "text-muted-foreground"
-                }
-              >
-                {label}
-              </span>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-7 gap-1">
-            {emptyCells.map((index) => (
-              <span key={`empty-${index}`} aria-hidden="true" />
-            ))}
-
-            {days.map((day) => {
-              const dateStr = `${selectedMonthStr}-${pad2(day)}`;
-              const weekday = getKstWeekdayLabel(dateStr);
-              const isSelected = dateStr === selectedDate;
-              const isToday = dateStr === todayKst;
-              const summary = calendarByDate[dateStr];
-              const matchCount = summary?.count ?? 0;
-              const hasLive = summary?.hasLive ?? false;
-              const hasMatches = matchCount > 0;
-
-              const dayLabel = `${selectedMonth}월 ${day}일 (${weekday})${isToday ? ", 오늘" : ""}${
-                hasLive
-                  ? `, 진행 중 경기 포함 ${matchCount}경기`
-                  : hasMatches
-                    ? `, ${matchCount}경기`
-                    : ", 예정된 경기 없음"
-              }`;
-
-              const numberColorClass = isSelected
-                ? "font-bold text-primary-foreground"
-                : hasMatches
-                  ? cn(
-                      "font-semibold",
-                      weekday === "일"
-                        ? "text-rose-700"
-                        : weekday === "토"
-                          ? "text-sky-700"
-                          : "text-foreground",
-                    )
-                  : "font-normal text-muted-foreground";
-
-              return (
-                <Link
-                  key={dateStr}
-                  href={buildFootballHref(dateStr, selectedLeague)}
-                  scroll={false}
-                  onClick={handleClosePopover}
-                  aria-current={isSelected ? "date" : undefined}
-                  aria-label={dayLabel}
-                  className={cn(
-                    "flex h-9 flex-col items-center justify-center gap-0.5 rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-                    isSelected
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : isToday
-                        ? "border-foreground/40 bg-surface hover:bg-surface-subtle"
-                        : hasMatches
-                          ? "border-transparent bg-surface hover:bg-surface-subtle"
-                          : "border-transparent bg-transparent hover:bg-surface-subtle/60",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "tabular-nums text-xs leading-none",
-                      numberColorClass,
-                    )}
-                  >
-                    {day}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "size-1.5 rounded-full",
-                      hasLive
-                        ? isSelected
-                          ? "bg-rose-400"
-                          : "bg-live"
-                        : hasMatches
-                          ? isSelected
-                            ? "bg-emerald-400"
-                            : "bg-football"
-                          : "bg-transparent",
-                    )}
-                  />
-                </Link>
-              );
-            })}
-          </div>
-
-          <div className="mt-2.5 flex items-center justify-between border-t border-border-subtle pt-2 text-[11px] text-muted-foreground">
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center gap-1">
-                <span
-                  className="size-1.5 rounded-full bg-live"
-                  aria-hidden="true"
-                />
-                LIVE
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span
-                  className="size-1.5 rounded-full bg-football"
-                  aria-hidden="true"
-                />
-                경기
-              </span>
-            </div>
-
-            {isTodaySelected ? (
-              <span>오늘 선택됨</span>
-            ) : (
+        {isOpen ? (
+          <div className="p-3">
+            <div className="flex items-center justify-between gap-2 pb-2.5">
               <Link
-                href={buildFootballHref(todayKst, selectedLeague)}
+                href={buildFootballHref(prevTargetDate, selectedLeague)}
                 scroll={false}
                 onClick={handleClosePopover}
-                className="rounded-xs font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={`이전 달 (${prevYearMonth.year}년 ${prevYearMonth.month}월)`}
+                className="inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
               >
-                오늘로 이동
+                <ChevronLeft className="size-4" aria-hidden="true" />
               </Link>
-            )}
+
+              <span className="text-sm font-bold text-foreground tabular-nums">
+                {selectedYear}년 {selectedMonth}월
+              </span>
+
+              <Link
+                href={buildFootballHref(nextTargetDate, selectedLeague)}
+                scroll={false}
+                onClick={handleClosePopover}
+                aria-label={`다음 달 (${nextYearMonth.year}년 ${nextYearMonth.month}월)`}
+                className="inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+              >
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1 border-t border-border-subtle pt-2 pb-1 text-center text-[11px] font-medium">
+              {KST_WEEKDAY_LABELS.map((label) => (
+                <span
+                  key={label}
+                  className={
+                    label === "일"
+                      ? "text-rose-700"
+                      : label === "토"
+                        ? "text-sky-700"
+                        : "text-muted-foreground"
+                  }
+                >
+                  {label}
+                </span>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-7 gap-1">
+              {emptyCells.map((index) => (
+                <span key={`empty-${index}`} aria-hidden="true" />
+              ))}
+
+              {days.map((day) => {
+                const dateStr = `${selectedMonthStr}-${pad2(day)}`;
+                const weekday = getKstWeekdayLabel(dateStr);
+                const isSelected = dateStr === selectedDate;
+                const isToday = dateStr === todayKst;
+                const summary = calendarByDate[dateStr];
+                const matchCount = summary?.count ?? 0;
+                const hasLive = summary?.hasLive ?? false;
+                const hasMatches = matchCount > 0;
+
+                const dayLabel = `${selectedMonth}월 ${day}일 (${weekday})${isToday ? ", 오늘" : ""}${
+                  hasLive
+                    ? `, 진행 중 경기 포함 ${matchCount}경기`
+                    : hasMatches
+                      ? `, ${matchCount}경기`
+                      : ", 예정된 경기 없음"
+                }`;
+
+                const numberColorClass = isSelected
+                  ? "font-bold text-primary-foreground"
+                  : hasMatches
+                    ? cn(
+                        "font-semibold",
+                        weekday === "일"
+                          ? "text-rose-700"
+                          : weekday === "토"
+                            ? "text-sky-700"
+                            : "text-foreground",
+                      )
+                    : "font-normal text-muted-foreground";
+
+                return (
+                  <PopoverDateTarget
+                    key={dateStr}
+                    targetDate={dateStr}
+                    selectedLeague={selectedLeague}
+                    canSelectDateLocally={canSelectDateLocally}
+                    onSelectDate={onSelectDate}
+                    onClosePopover={handleClosePopover}
+                    ariaCurrent={isSelected ? "date" : undefined}
+                    ariaLabel={dayLabel}
+                    className={cn(
+                      "flex h-9 flex-col items-center justify-center gap-0.5 rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+                      isSelected
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : isToday
+                          ? "border-foreground/40 bg-surface hover:bg-surface-subtle"
+                          : hasMatches
+                            ? "border-transparent bg-surface hover:bg-surface-subtle"
+                            : "border-transparent bg-transparent hover:bg-surface-subtle/60",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "tabular-nums text-xs leading-none",
+                        numberColorClass,
+                      )}
+                    >
+                      {day}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "size-1.5 rounded-full",
+                        hasLive
+                          ? isSelected
+                            ? "bg-rose-400"
+                            : "bg-live"
+                          : hasMatches
+                            ? isSelected
+                              ? "bg-emerald-400"
+                              : "bg-football"
+                            : "bg-transparent",
+                      )}
+                    />
+                  </PopoverDateTarget>
+                );
+              })}
+            </div>
+
+            <div className="mt-2.5 flex items-center justify-between border-t border-border-subtle pt-2 text-[11px] text-muted-foreground">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex items-center gap-1">
+                  <span
+                    className="size-1.5 rounded-full bg-live"
+                    aria-hidden="true"
+                  />
+                  LIVE
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span
+                    className="size-1.5 rounded-full bg-football"
+                    aria-hidden="true"
+                  />
+                  경기
+                </span>
+              </div>
+
+              {isTodaySelected ? (
+                <span>오늘 선택됨</span>
+              ) : (
+                <PopoverDateTarget
+                  targetDate={todayKst}
+                  selectedLeague={selectedLeague}
+                  canSelectDateLocally={canSelectDateLocally}
+                  onSelectDate={onSelectDate}
+                  onClosePopover={handleClosePopover}
+                  className="rounded-xs font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  오늘로 이동
+                </PopoverDateTarget>
+              )}
+            </div>
           </div>
-        </div>
+        ) : null}
       </div>
     </>
   );

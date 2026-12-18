@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { EmptyState } from "@/components/common/empty-state";
 import { SectionHeader } from "@/components/common/section-header";
 import {
@@ -21,7 +21,7 @@ import type {
   MatchCardItem,
   NearestMatchHint,
 } from "../types";
-import { groupMatchesByDate } from "../utils";
+import { groupMatchesByDate, parseLeagueFilterForSport } from "../utils";
 import { LeagueTabs } from "./league-tabs";
 import { MatchRow } from "./match-row";
 import { MonthTabs } from "./month-tabs";
@@ -34,8 +34,8 @@ export type LolMonthViewProps = {
   currentKstYear: number;
   currentKstMonth: number;
   todayKst: string;
-  selectedLeague: LeagueFilterValue;
-  nearestMatchHint: NearestMatchHint | null;
+  initialSelectedLeague: LeagueFilterValue;
+  nearestHintsByLeague: Partial<Record<LeagueFilterValue, NearestMatchHint>>;
 };
 
 type ParsedHintTarget = {
@@ -94,10 +94,38 @@ export function LolMonthView({
   currentKstYear,
   currentKstMonth,
   todayKst,
-  selectedLeague,
-  nearestMatchHint,
+  initialSelectedLeague,
+  nearestHintsByLeague,
 }: LolMonthViewProps) {
-  const { matches } = useLivePolling(initialMatches);
+  const searchParams = useSearchParams();
+  const rawLeague = searchParams.get("league");
+  const selectedLeague =
+    rawLeague !== null
+      ? parseLeagueFilterForSport("lol", rawLeague)
+      : initialSelectedLeague;
+
+  const handleSelectLeague = (league: LeagueFilterValue) => {
+    if (typeof window !== "undefined") {
+      window.history.replaceState(
+        null,
+        "",
+        `/lol?year=${selectedYear}&month=${selectedMonth}&league=${league}`,
+      );
+    }
+  };
+
+  const { matches: polledMonthMatches } = useLivePolling(initialMatches);
+
+  const matches = useMemo(
+    () =>
+      selectedLeague === "all"
+        ? polledMonthMatches
+        : polledMonthMatches.filter((m) => m.leagueCode === selectedLeague),
+    [polledMonthMatches, selectedLeague],
+  );
+
+  const nearestMatchHint =
+    matches.length === 0 ? (nearestHintsByLeague[selectedLeague] ?? null) : null;
 
   const dateGroups = useMemo(() => groupMatchesByDate(matches), [matches]);
   const groupDates = useMemo(
@@ -149,9 +177,7 @@ export function LolMonthView({
           <LeagueTabs
             sport="lol"
             selectedLeague={selectedLeague}
-            buildHref={(league) =>
-              `/lol?year=${selectedYear}&month=${selectedMonth}&league=${league}`
-            }
+            onSelectLeague={handleSelectLeague}
           />
         </div>
       </section>
@@ -181,12 +207,13 @@ export function LolMonthView({
           actionHref={hintTarget?.actionHref}
           secondaryAction={
             selectedLeague !== "all" ? (
-              <Button asChild variant="outline" size="sm">
-                <Link
-                  href={`/lol?year=${selectedYear}&month=${selectedMonth}&league=all`}
-                >
-                  전체 리그 보기
-                </Link>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleSelectLeague("all")}
+              >
+                전체 리그 보기
               </Button>
             ) : undefined
           }

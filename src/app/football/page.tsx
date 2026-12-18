@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { cacheLife } from "next/cache";
 import { FootballDayView } from "@/features/matches/components/football-day-view";
 import {
-  getFootballDayMatches,
-  getFootballMonthCalendar,
-  getNearestMatchHint,
+  getSportMonthMatches,
+  getSportNearestMatchHints,
 } from "@/features/matches/queries";
-import type {
-  FootballCalendarDaySummary,
-  LeagueFilterValue,
-} from "@/features/matches/types";
-import { parseLeagueFilterForSport } from "@/features/matches/utils";
 import {
+  getSingleSearchParam,
+  parseLeagueFilterForSport,
+} from "@/features/matches/utils";
+import {
+  getDaysInMonth,
   getKstDateString,
   getKstMonthString,
   getKstSundayWeekDates,
@@ -35,88 +33,49 @@ type FootballPageProps = {
   searchParams: Promise<FootballSearchParams>;
 };
 
-const getSingleParam = (
-  value: string | string[] | undefined,
-): string | undefined => (Array.isArray(value) ? value[0] : value);
-
-async function CachedFootballDayContent({
-  requestedDate,
-  selectedLeague,
-}: {
-  requestedDate: string | undefined;
-  selectedLeague: LeagueFilterValue;
-}) {
-  "use cache";
-
+async function FootballDayContent({ searchParams }: FootballPageProps) {
+  const resolved = await searchParams;
   const now = new Date();
   const todayKst = getKstDateString(now);
   const todayMonthKst = getKstMonthString(now);
 
-  const selectedDate = requestedDate ?? todayKst;
-  const selectedMonthKst = selectedDate.slice(0, 7);
-
-  if (selectedDate < todayKst) {
-    cacheLife("days");
-  } else {
-    cacheLife({ stale: 300, revalidate: 600, expire: 86400 });
-  }
-
-  const leagueFilter = selectedLeague === "all" ? undefined : selectedLeague;
-  const weekDates = getKstSundayWeekDates(selectedDate);
-  const calendarMonths = Array.from(
-    new Set([selectedMonthKst, ...weekDates.map((date) => date.slice(0, 7))]),
+  const rawDate = getSingleSearchParam(resolved.date);
+  const selectedDate = rawDate && isValidDateString(rawDate) ? rawDate : todayKst;
+  const selectedLeague = parseLeagueFilterForSport(
+    "football",
+    getSingleSearchParam(resolved.league),
   );
+  const selectedMonthKst = selectedDate.slice(0, 7);
+  const weekDates = getKstSundayWeekDates(selectedDate);
+  const loadedMonths = Array.from(
+    new Set([selectedMonthKst, ...weekDates.map((d) => d.slice(0, 7))]),
+  ).sort();
 
-  const [dayMatches, monthCalendars] = await Promise.all([
-    getFootballDayMatches(selectedDate, todayKst),
+  const lastLoadedMonth =
+    loadedMonths[loadedMonths.length - 1] ?? selectedMonthKst;
+  const lastLoadedYear = Number(lastLoadedMonth.slice(0, 4));
+  const lastLoadedMonthNum = Number(lastLoadedMonth.slice(5, 7));
+  const lastLoadedMonthEnd = `${lastLoadedMonth}-${String(getDaysInMonth(lastLoadedYear, lastLoadedMonthNum)).padStart(2, "0")}`;
+
+  const [monthMatchGroups, nearestHintsByLeague] = await Promise.all([
     Promise.all(
-      calendarMonths.map((month) =>
-        getFootballMonthCalendar(month, todayMonthKst, leagueFilter),
+      loadedMonths.map((month) =>
+        getSportMonthMatches("football", month, todayMonthKst),
       ),
     ),
+    getSportNearestMatchHints("football", lastLoadedMonthEnd),
   ]);
-
-  const calendarByDate: Record<string, FootballCalendarDaySummary> = {};
-  for (const monthCalendar of monthCalendars) {
-    Object.assign(calendarByDate, monthCalendar);
-  }
-
-  const filteredMatches =
-    selectedLeague === "all"
-      ? dayMatches
-      : dayMatches.filter((match) => match.leagueCode === selectedLeague);
-
-  const nearestMatchHint =
-    filteredMatches.length === 0
-      ? await getNearestMatchHint("football", selectedDate, leagueFilter)
-      : null;
+  const initialMonthMatches = monthMatchGroups.flat();
 
   return (
     <FootballDayView
-      selectedDate={selectedDate}
+      key={loadedMonths.join(",")}
+      initialSelectedDate={selectedDate}
+      initialSelectedLeague={selectedLeague}
       todayKst={todayKst}
-      selectedLeague={selectedLeague}
-      initialMatches={filteredMatches}
-      calendarByDate={calendarByDate}
-      nearestMatchHint={nearestMatchHint}
-    />
-  );
-}
-
-async function FootballDayContent({ searchParams }: FootballPageProps) {
-  const resolved = await searchParams;
-  const rawDate = getSingleParam(resolved.date);
-  const requestedDate =
-    rawDate && isValidDateString(rawDate) ? rawDate : undefined;
-  const selectedLeague = parseLeagueFilterForSport(
-    "football",
-    getSingleParam(resolved.league),
-  );
-
-  return (
-    <CachedFootballDayContent
-      requestedDate={requestedDate}
-      selectedLeague={selectedLeague}
+      loadedMonths={loadedMonths}
+      initialMonthMatches={initialMonthMatches}
+      nearestHintsByLeague={nearestHintsByLeague}
     />
   );
 }

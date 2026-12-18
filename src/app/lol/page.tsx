@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { cacheLife } from "next/cache";
 import { LolMonthView } from "@/features/matches/components/lol-month-view";
 import {
-  getLolMonthMatches,
-  getNearestMatchHint,
+  getSportMonthMatches,
+  getSportNearestMatchHints,
 } from "@/features/matches/queries";
-import type { LeagueFilterValue } from "@/features/matches/types";
-import { parseLeagueFilterForSport } from "@/features/matches/utils";
+import {
+  getSingleSearchParam,
+  parseLeagueFilterForSport,
+} from "@/features/matches/utils";
 import {
   formatKstMonthString,
   getDaysInMonth,
@@ -28,15 +29,6 @@ type SearchParamRecord = Record<string, string | string[] | undefined>;
 
 type LolPageProps = {
   searchParams: Promise<SearchParamRecord>;
-};
-
-const getSingleParam = (
-  value: string | string[] | undefined,
-): string | undefined => {
-  if (Array.isArray(value)) {
-    return value[0];
-  }
-  return value;
 };
 
 const parseOptionalYearParam = (raw: string | undefined): number | undefined => {
@@ -65,16 +57,22 @@ const parseOptionalMonthParam = (raw: string | undefined): number | undefined =>
   return parsed;
 };
 
-async function CachedLolMonthContent({
-  requestedYear,
-  requestedMonth,
-  selectedLeague,
+async function LolMonthContent({
+  searchParams,
 }: {
-  requestedYear: number | undefined;
-  requestedMonth: number | undefined;
-  selectedLeague: LeagueFilterValue;
+  searchParams: Promise<SearchParamRecord>;
 }) {
-  "use cache";
+  const resolved = await searchParams;
+  const requestedYear = parseOptionalYearParam(
+    getSingleSearchParam(resolved.year),
+  );
+  const requestedMonth = parseOptionalMonthParam(
+    getSingleSearchParam(resolved.month),
+  );
+  const selectedLeague = parseLeagueFilterForSport(
+    "lol",
+    getSingleSearchParam(resolved.league),
+  );
 
   const now = new Date();
   const todayKst = getKstDateString(now);
@@ -84,69 +82,25 @@ async function CachedLolMonthContent({
   const selectedYear = requestedYear ?? currentKst.year;
   const selectedMonth = requestedMonth ?? currentKst.month;
   const selectedMonthKst = formatKstMonthString(selectedYear, selectedMonth);
+  const monthEndDate = `${selectedMonthKst}-${String(getDaysInMonth(selectedYear, selectedMonth)).padStart(2, "0")}`;
 
-  if (selectedMonthKst < todayMonthKst) {
-    cacheLife("days");
-  } else {
-    cacheLife({ stale: 300, revalidate: 600, expire: 86400 });
-  }
-
-  const monthMatches = await getLolMonthMatches(
-    selectedMonthKst,
-    todayMonthKst,
-  );
-
-  const filteredMatches =
-    selectedLeague === "all"
-      ? monthMatches
-      : monthMatches.filter((match) => match.leagueCode === selectedLeague);
-
-  let nearestMatchHint = null;
-  if (filteredMatches.length === 0) {
-    const daysInMonth = getDaysInMonth(selectedYear, selectedMonth);
-    const monthEndDate = `${selectedMonthKst}-${String(daysInMonth).padStart(2, "0")}`;
-    nearestMatchHint = await getNearestMatchHint(
-      "lol",
-      monthEndDate,
-      selectedLeague === "all" ? undefined : selectedLeague,
-    );
-  }
+  const [monthMatches, nearestHintsByLeague] = await Promise.all([
+    getSportMonthMatches("lol", selectedMonthKst, todayMonthKst),
+    getSportNearestMatchHints("lol", monthEndDate),
+  ]);
 
   return (
     <LolMonthView
-      initialMatches={filteredMatches}
+      key={selectedMonthKst}
+      initialMatches={monthMatches}
       selectedYear={selectedYear}
       selectedMonth={selectedMonth}
       selectedMonthKst={selectedMonthKst}
       currentKstYear={currentKst.year}
       currentKstMonth={currentKst.month}
       todayKst={todayKst}
-      selectedLeague={selectedLeague}
-      nearestMatchHint={nearestMatchHint}
-    />
-  );
-}
-
-async function LolMonthContent({
-  searchParams,
-}: {
-  searchParams: Promise<SearchParamRecord>;
-}) {
-  const resolved = await searchParams;
-  const requestedYear = parseOptionalYearParam(getSingleParam(resolved.year));
-  const requestedMonth = parseOptionalMonthParam(
-    getSingleParam(resolved.month),
-  );
-  const selectedLeague = parseLeagueFilterForSport(
-    "lol",
-    getSingleParam(resolved.league),
-  );
-
-  return (
-    <CachedLolMonthContent
-      requestedYear={requestedYear}
-      requestedMonth={requestedMonth}
-      selectedLeague={selectedLeague}
+      initialSelectedLeague={selectedLeague}
+      nearestHintsByLeague={nearestHintsByLeague}
     />
   );
 }

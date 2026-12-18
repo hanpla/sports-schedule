@@ -41,7 +41,6 @@ export type ChangedMatchTarget = {
   sport: Sport;
   matchDateKst: string;
   matchMonthKst: string;
-  isCalendarChanged: boolean;
   isFeatured: boolean;
 };
 

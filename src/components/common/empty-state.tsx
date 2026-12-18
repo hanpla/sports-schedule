@@ -8,20 +8,22 @@ export type EmptyStateProps = {
   description?: string;
   actionLabel?: string;
   actionHref?: string;
+  onAction?: () => void;
   secondaryAction?: ReactNode;
   className?: string;
 };
 
-/** Domain-agnostic empty state panel with optional primary link action and secondary slot. */
+/** Domain-agnostic empty state panel with optional primary link/button action and secondary slot. */
 export function EmptyState({
   title,
   description,
   actionLabel,
   actionHref,
+  onAction,
   secondaryAction,
   className,
 }: EmptyStateProps) {
-  const hasPrimaryAction = Boolean(actionLabel && actionHref);
+  const hasPrimaryAction = Boolean(actionLabel && (onAction || actionHref));
 
   return (
     <div
@@ -38,7 +40,11 @@ export function EmptyState({
       ) : null}
       {hasPrimaryAction || secondaryAction ? (
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          {actionLabel && actionHref ? (
+          {actionLabel && onAction ? (
+            <Button type="button" size="sm" onClick={onAction}>
+              {actionLabel}
+            </Button>
+          ) : actionLabel && actionHref ? (
             <Button asChild size="sm">
               <Link href={actionHref}>{actionLabel}</Link>
             </Button>

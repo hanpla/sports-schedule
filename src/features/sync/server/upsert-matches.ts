@@ -164,7 +164,6 @@ export const upsertMatchesResult = async (
           sport: row.sport,
           matchDateKst: row.matchDateKst,
           matchMonthKst: row.matchMonthKst,
-          isCalendarChanged: row.sport === "football",
           isFeatured: row.isFeatured,
         }),
       );

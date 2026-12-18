@@ -1,9 +1,11 @@
 import type { LeagueCode, Sport } from "@/lib/db/schema";
 import { LEAGUES_BY_SPORT } from "@/lib/sports";
 import type {
+  FootballCalendarDaySummary,
   LeagueFilterValue,
   LiveMatchPatch,
   MatchCardItem,
+  NearestMatchHint,
 } from "./types";
 
 /** 10-minute window before scheduled kickoff for conditional live polling (FR-06). */
@@ -163,6 +165,100 @@ export const parseLeagueFilterForSport = (
 
   const matched = LEAGUES_BY_SPORT[sport].find((league) => league.code === raw);
   return matched ? matched.code : "all";
+};
+
+export const getSingleSearchParam = (
+  value: string | string[] | undefined,
+): string | undefined => (Array.isArray(value) ? value[0] : value);
+
+export const buildFootballHref = (
+  date: string,
+  league: LeagueFilterValue,
+): string => `/football?date=${date}&league=${league}`;
+
+/**
+ * Aggregates non-canceled football match counts and live flags per KST date from loaded matches.
+ */
+export const buildFootballCalendarByDate = (
+  matches: readonly MatchCardItem[],
+  selectedLeague: LeagueFilterValue,
+): Record<string, FootballCalendarDaySummary> => {
+  const summaryByDate: Record<string, FootballCalendarDaySummary> = {};
+
+  for (const match of matches) {
+    if (match.status === "CANCELED") {
+      continue;
+    }
+    if (selectedLeague !== "all" && match.leagueCode !== selectedLeague) {
+      continue;
+    }
+
+    const existing = summaryByDate[match.matchDateKst];
+    if (existing) {
+      existing.count += 1;
+      if (match.status === "LIVE") {
+        existing.hasLive = true;
+      }
+    } else {
+      summaryByDate[match.matchDateKst] = {
+        date: match.matchDateKst,
+        count: 1,
+        hasLive: match.status === "LIVE",
+      };
+    }
+  }
+
+  return summaryByDate;
+};
+
+/**
+ * Finds the nearest upcoming (or latest past) non-canceled match hint within loaded matches.
+ */
+export const findNearestMatchHintInMatches = (
+  matches: readonly MatchCardItem[],
+  referenceDateKst: string,
+  selectedLeague: LeagueFilterValue,
+): NearestMatchHint | null => {
+  let nextDate: string | null = null;
+  let latestDate: string | null = null;
+
+  for (const match of matches) {
+    if (match.status === "CANCELED") {
+      continue;
+    }
+    if (selectedLeague !== "all" && match.leagueCode !== selectedLeague) {
+      continue;
+    }
+
+    const { matchDateKst } = match;
+    if (matchDateKst > referenceDateKst) {
+      if (nextDate === null || matchDateKst < nextDate) {
+        nextDate = matchDateKst;
+      }
+    } else if (matchDateKst < referenceDateKst) {
+      if (latestDate === null || matchDateKst > latestDate) {
+        latestDate = matchDateKst;
+      }
+    }
+  }
+
+  if (nextDate) {
+    return {
+      direction: "next",
+      matchDateKst: nextDate,
+      matchMonthKst: nextDate.slice(0, 7),
+    };
+  }
+
+  if (latestDate) {
+    return {
+      direction: "latest",
+      matchDateKst: latestDate,
+      matchMonthKst: latestDate.slice(0, 7),
+    };
+  }
+
+  return null;
 };
 
 /**

@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
-import Link from "next/link";
+import { useCallback, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { EmptyState } from "@/components/common/empty-state";
 import {
   SectionHeader,
@@ -9,27 +9,36 @@ import {
 } from "@/components/common/section-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatKoreanDateLabel } from "@/lib/date";
+import {
+  formatKoreanDateLabel,
+  getKstSundayWeekDates,
+  isValidDateString,
+} from "@/lib/date";
 import { LEAGUE_BY_CODE } from "@/lib/sports";
 import { useLivePolling } from "../hooks/use-live-polling";
 import type {
-  FootballCalendarDaySummary,
   LeagueFilterValue,
   MatchCardItem,
   NearestMatchHint,
 } from "../types";
-import { groupMatchesByLeague } from "../utils";
+import {
+  buildFootballCalendarByDate,
+  buildFootballHref,
+  findNearestMatchHintInMatches,
+  groupMatchesByLeague,
+  parseLeagueFilterForSport,
+} from "../utils";
 import { DayStrip } from "./day-strip";
 import { LeagueTabs } from "./league-tabs";
 import { MatchLeagueGroup } from "./match-league-group";
 
 export type FootballDayViewProps = {
-  selectedDate: string;
+  initialSelectedDate: string;
+  initialSelectedLeague: LeagueFilterValue;
   todayKst: string;
-  selectedLeague: LeagueFilterValue;
-  initialMatches: MatchCardItem[];
-  calendarByDate: Record<string, FootballCalendarDaySummary>;
-  nearestMatchHint: NearestMatchHint | null;
+  loadedMonths: string[];
+  initialMonthMatches: MatchCardItem[];
+  nearestHintsByLeague: Partial<Record<LeagueFilterValue, NearestMatchHint>>;
 };
 
 const formatHintMonthDay = (dateStr: string): string => {
@@ -46,20 +55,105 @@ const getNearestHintActionLabel = (hint: NearestMatchHint): string => {
   return `최근 경기 보기 (${monthDayLabel}) →`;
 };
 
+const syncUrl = (date: string, league: LeagueFilterValue) => {
+  if (typeof window !== "undefined") {
+    window.history.replaceState(null, "", buildFootballHref(date, league));
+  }
+};
+
 /** Interactive daily football schedule view with day strip, league filter, and live polling. */
 export function FootballDayView({
-  selectedDate,
+  initialSelectedDate,
+  initialSelectedLeague,
   todayKst,
-  selectedLeague,
-  initialMatches,
-  calendarByDate,
-  nearestMatchHint,
+  loadedMonths,
+  initialMonthMatches,
+  nearestHintsByLeague,
 }: FootballDayViewProps) {
-  const { matches } = useLivePolling(initialMatches);
+  const searchParams = useSearchParams();
+  const loadedMonthSet = useMemo(
+    () => new Set(loadedMonths),
+    [loadedMonths],
+  );
+
+  const canSelectDateLocally = useCallback(
+    (dateStr: string) =>
+      getKstSundayWeekDates(dateStr).every((d) =>
+        loadedMonthSet.has(d.slice(0, 7)),
+      ),
+    [loadedMonthSet],
+  );
+
+  const rawDate = searchParams.get("date");
+  const selectedDate =
+    rawDate && isValidDateString(rawDate) && canSelectDateLocally(rawDate)
+      ? rawDate
+      : initialSelectedDate;
+
+  const rawLeague = searchParams.get("league");
+  const selectedLeague =
+    rawLeague !== null
+      ? parseLeagueFilterForSport("football", rawLeague)
+      : initialSelectedLeague;
+
+  const handleSelectDate = (dateStr: string) => {
+    syncUrl(dateStr, selectedLeague);
+  };
+
+  const handleSelectLeague = (league: LeagueFilterValue) => {
+    syncUrl(selectedDate, league);
+  };
+
+  const { matches: polledMonthMatches } = useLivePolling(initialMonthMatches);
+
+  const calendarByDate = useMemo(
+    () => buildFootballCalendarByDate(polledMonthMatches, selectedLeague),
+    [polledMonthMatches, selectedLeague],
+  );
+
+  const dayMatches = useMemo(
+    () =>
+      polledMonthMatches.filter(
+        (m) =>
+          m.matchDateKst === selectedDate &&
+          (selectedLeague === "all" || m.leagueCode === selectedLeague),
+      ),
+    [polledMonthMatches, selectedDate, selectedLeague],
+  );
+
+  const nearestMatchHint = useMemo(() => {
+    if (dayMatches.length > 0) {
+      return null;
+    }
+    const localHint = findNearestMatchHintInMatches(
+      polledMonthMatches,
+      selectedDate,
+      selectedLeague,
+    );
+    const globalHint = nearestHintsByLeague[selectedLeague] ?? null;
+    if (localHint?.direction === "next") {
+      return localHint;
+    }
+    if (globalHint?.direction === "next") {
+      return globalHint;
+    }
+    return localHint ?? globalHint;
+  }, [
+    dayMatches.length,
+    nearestHintsByLeague,
+    polledMonthMatches,
+    selectedDate,
+    selectedLeague,
+  ]);
 
   const isTodaySelected = selectedDate === todayKst;
-  const liveCount = matches.filter((match) => match.status === "LIVE").length;
-  const leagueGroups = useMemo(() => groupMatchesByLeague(matches), [matches]);
+  const liveCount = dayMatches.filter(
+    (match) => match.status === "LIVE",
+  ).length;
+  const leagueGroups = useMemo(
+    () => groupMatchesByLeague(dayMatches),
+    [dayMatches],
+  );
 
   const emptyDescription =
     selectedLeague !== "all"
@@ -69,9 +163,17 @@ export function FootballDayView({
   const hintActionLabel = nearestMatchHint
     ? getNearestHintActionLabel(nearestMatchHint)
     : undefined;
-  const hintActionHref = nearestMatchHint
-    ? `/football?date=${nearestMatchHint.matchDateKst}&league=${selectedLeague}`
-    : undefined;
+  const isHintLocal = nearestMatchHint
+    ? canSelectDateLocally(nearestMatchHint.matchDateKst)
+    : false;
+  const hintActionHref =
+    nearestMatchHint && !isHintLocal
+      ? buildFootballHref(nearestMatchHint.matchDateKst, selectedLeague)
+      : undefined;
+  const handleHintAction =
+    nearestMatchHint && isHintLocal
+      ? () => handleSelectDate(nearestMatchHint.matchDateKst)
+      : undefined;
 
   return (
     <div className="space-y-4">
@@ -84,24 +186,29 @@ export function FootballDayView({
           todayKst={todayKst}
           selectedLeague={selectedLeague}
           calendarByDate={calendarByDate}
+          canSelectDateLocally={canSelectDateLocally}
+          onSelectDate={handleSelectDate}
         />
 
         <div className="border-t border-border-subtle px-3 py-2 sm:px-3.5">
           <LeagueTabs
             sport="football"
             selectedLeague={selectedLeague}
-            buildHref={(league) => `/football?date=${selectedDate}&league=${league}`}
+            onSelectLeague={handleSelectLeague}
           />
         </div>
       </section>
 
-      <section aria-labelledby="football-selected-date-heading" className="space-y-3">
+      <section
+        aria-labelledby="football-selected-date-heading"
+        className="space-y-3"
+      >
         <SectionHeader
           id="football-selected-date-heading"
           title={formatKoreanDateLabel(selectedDate)}
         >
           {isTodaySelected ? <Badge size="xs">오늘</Badge> : null}
-          <SectionHeaderMeta>{matches.length}경기</SectionHeaderMeta>
+          <SectionHeaderMeta>{dayMatches.length}경기</SectionHeaderMeta>
           {liveCount > 0 ? (
             <Badge variant="live" className="tabular-nums">
               LIVE {liveCount}
@@ -109,7 +216,7 @@ export function FootballDayView({
           ) : null}
         </SectionHeader>
 
-        {matches.length > 0 ? (
+        {dayMatches.length > 0 ? (
           <div className="space-y-3">
             {leagueGroups.map((group) => (
               <MatchLeagueGroup
@@ -125,12 +232,16 @@ export function FootballDayView({
             description={emptyDescription}
             actionLabel={hintActionLabel}
             actionHref={hintActionHref}
+            onAction={handleHintAction}
             secondaryAction={
               selectedLeague !== "all" ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link href={`/football?date=${selectedDate}&league=all`}>
-                    전체 리그 보기
-                  </Link>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleSelectLeague("all")}
+                >
+                  전체 리그 보기
                 </Button>
               ) : undefined
             }

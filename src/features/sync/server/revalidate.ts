@@ -32,15 +32,7 @@ export const computeRevalidationTags = (
       tags.add(`matches-${target.matchDateKst}`);
     }
 
-    if (target.sport === "football") {
-      tags.add(`matches-football-${target.matchDateKst}`);
-      tags.add(`matches-football-${target.matchMonthKst}`);
-      if (target.isCalendarChanged) {
-        tags.add(`matches-football-calendar-${target.matchMonthKst}`);
-      }
-    } else if (target.sport === "lol") {
-      tags.add(`matches-lol-${target.matchMonthKst}`);
-    }
+    tags.add(`matches-${target.sport}-${target.matchMonthKst}`);
   }
 
   for (const sport of affectedSports) {

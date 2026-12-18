@@ -17,7 +17,6 @@ import { SPORT_VALUES, leagues, matches } from "@/lib/db/schema";
 import type { LeagueCode, MatchStatus, Sport } from "@/lib/db/schema";
 import type {
   FeaturedMatchItem,
-  FootballCalendarDaySummary,
   LeagueFilterValue,
   LiveMatchPatch,
   MatchCardItem,
@@ -130,84 +129,6 @@ export async function getWeekMatches(
 }
 
 /**
- * Fetches cached football matches for a single KST date (`YYYY-MM-DD`).
- */
-export async function getFootballDayMatches(
-  dateKst: string,
-  todayKst: string,
-): Promise<MatchCardItem[]> {
-  "use cache";
-  cacheTag(`matches-football-${dateKst}`);
-  if (dateKst < todayKst) {
-    cacheLife("days");
-  } else {
-    cacheLife({ stale: 300, revalidate: 600, expire: 86400 });
-  }
-
-  const db = getDb();
-  const rows = await db
-    .select(matchCardSelect)
-    .from(matches)
-    .innerJoin(leagues, eq(matches.leagueCode, leagues.code))
-    .where(
-      and(eq(matches.sport, "football"), eq(matches.matchDateKst, dateKst)),
-    )
-    .orderBy(asc(matches.startTime), asc(leagues.priority));
-
-  return rows.map(toMatchCardItem);
-}
-
-/**
- * Aggregates non-canceled football match counts and live flags per KST date for a month (`YYYY-MM`).
- */
-export async function getFootballMonthCalendar(
-  monthKst: string,
-  todayMonthKst: string,
-  leagueCode?: LeagueCode,
-): Promise<Record<string, FootballCalendarDaySummary>> {
-  "use cache";
-  cacheTag(`matches-football-calendar-${monthKst}`);
-  if (monthKst < todayMonthKst) {
-    cacheLife("days");
-  } else {
-    cacheLife("hours");
-  }
-
-  const db = getDb();
-  const conditions = [
-    eq(matches.sport, "football"),
-    eq(matches.matchMonthKst, monthKst),
-    ne(matches.status, "CANCELED"),
-  ];
-
-  if (leagueCode) {
-    conditions.push(eq(matches.leagueCode, leagueCode));
-  }
-
-  const rows = await db
-    .select({
-      matchDateKst: matches.matchDateKst,
-      count: sql<number>`count(*)::int`,
-      hasLive: sql<boolean>`bool_or(${matches.status} = 'LIVE')`,
-    })
-    .from(matches)
-    .where(and(...conditions))
-    .groupBy(matches.matchDateKst);
-
-  const summaryByDate: Record<string, FootballCalendarDaySummary> = {};
-
-  for (const row of rows) {
-    summaryByDate[row.matchDateKst] = {
-      date: row.matchDateKst,
-      count: row.count,
-      hasLive: row.hasLive,
-    };
-  }
-
-  return summaryByDate;
-}
-
-/**
  * Fetches cached matches for a sport and KST month (`YYYY-MM`).
  */
 export async function getSportMonthMatches(
@@ -232,16 +153,6 @@ export async function getSportMonthMatches(
     .orderBy(asc(matches.startTime), asc(leagues.priority));
 
   return rows.map(toMatchCardItem);
-}
-
-/**
- * Fetches cached LoL matches for a KST month (`YYYY-MM`).
- */
-export async function getLolMonthMatches(
-  monthKst: string,
-  todayMonthKst: string,
-): Promise<MatchCardItem[]> {
-  return getSportMonthMatches("lol", monthKst, todayMonthKst);
 }
 
 /**

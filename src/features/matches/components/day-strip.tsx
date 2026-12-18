@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import {
@@ -13,6 +14,7 @@ import type {
   FootballCalendarDaySummary,
   LeagueFilterValue,
 } from "../types";
+import { buildFootballHref } from "../utils";
 import { MonthCalendarPopover } from "./month-calendar-popover";
 
 export type DayStripProps = {
@@ -20,12 +22,57 @@ export type DayStripProps = {
   todayKst: string;
   selectedLeague: LeagueFilterValue;
   calendarByDate: Record<string, FootballCalendarDaySummary>;
+  canSelectDateLocally: (dateStr: string) => boolean;
+  onSelectDate: (dateStr: string) => void;
 };
 
-const buildFootballHref = (
-  date: string,
-  league: LeagueFilterValue,
-): string => `/football?date=${date}&league=${league}`;
+type DateNavigationTargetProps = {
+  targetDate: string;
+  selectedLeague: LeagueFilterValue;
+  canSelectDateLocally: (dateStr: string) => boolean;
+  onSelectDate: (dateStr: string) => void;
+  className: string;
+  ariaLabel?: string;
+  ariaCurrent?: "date";
+  children: ReactNode;
+};
+
+function DateNavigationTarget({
+  targetDate,
+  selectedLeague,
+  canSelectDateLocally,
+  onSelectDate,
+  className,
+  ariaLabel,
+  ariaCurrent,
+  children,
+}: DateNavigationTargetProps) {
+  if (canSelectDateLocally(targetDate)) {
+    return (
+      <button
+        type="button"
+        onClick={() => onSelectDate(targetDate)}
+        aria-current={ariaCurrent}
+        aria-label={ariaLabel}
+        className={className}
+      >
+        {children}
+      </button>
+    );
+  }
+
+  return (
+    <Link
+      href={buildFootballHref(targetDate, selectedLeague)}
+      scroll={false}
+      aria-current={ariaCurrent}
+      aria-label={ariaLabel}
+      className={className}
+    >
+      {children}
+    </Link>
+  );
+}
 
 /** Weekly 7-day selector with a monthly calendar popover and week navigation. */
 export function DayStrip({
@@ -33,6 +80,8 @@ export function DayStrip({
   todayKst,
   selectedLeague,
   calendarByDate,
+  canSelectDateLocally,
+  onSelectDate,
 }: DayStripProps) {
   const selectedYear = Number(selectedDate.slice(0, 4));
   const selectedMonth = Number(selectedDate.slice(5, 7));
@@ -51,6 +100,8 @@ export function DayStrip({
           todayKst={todayKst}
           selectedLeague={selectedLeague}
           calendarByDate={calendarByDate}
+          canSelectDateLocally={canSelectDateLocally}
+          onSelectDate={onSelectDate}
         />
 
         <div className="flex items-center gap-3">
@@ -81,26 +132,30 @@ export function DayStrip({
               오늘
             </button>
           ) : (
-            <Link
-              href={buildFootballHref(todayKst, selectedLeague)}
-              scroll={false}
+            <DateNavigationTarget
+              targetDate={todayKst}
+              selectedLeague={selectedLeague}
+              canSelectDateLocally={canSelectDateLocally}
+              onSelectDate={onSelectDate}
               className="inline-flex h-7 items-center rounded-md border border-border bg-surface px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
             >
               오늘
-            </Link>
+            </DateNavigationTarget>
           )}
         </div>
       </div>
 
       <div className="flex items-center gap-1 border-t border-border-subtle pt-2.5 sm:gap-1.5">
-        <Link
-          href={buildFootballHref(prevWeekDate, selectedLeague)}
-          scroll={false}
-          aria-label="이전 주로 이동"
+        <DateNavigationTarget
+          targetDate={prevWeekDate}
+          selectedLeague={selectedLeague}
+          canSelectDateLocally={canSelectDateLocally}
+          onSelectDate={onSelectDate}
+          ariaLabel="이전 주로 이동"
           className="inline-flex h-14 w-7 shrink-0 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:w-8"
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
-        </Link>
+        </DateNavigationTarget>
 
         <div
           role="region"
@@ -146,12 +201,14 @@ export function DayStrip({
             }`;
 
             return (
-              <Link
+              <DateNavigationTarget
                 key={dateStr}
-                href={buildFootballHref(dateStr, selectedLeague)}
-                scroll={false}
-                aria-current={isSelected ? "date" : undefined}
-                aria-label={dayLabel}
+                targetDate={dateStr}
+                selectedLeague={selectedLeague}
+                canSelectDateLocally={canSelectDateLocally}
+                onSelectDate={onSelectDate}
+                ariaCurrent={isSelected ? "date" : undefined}
+                ariaLabel={dayLabel}
                 className={cn(
                   "flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
                   isSelected
@@ -200,19 +257,21 @@ export function DayStrip({
                         : "bg-transparent",
                   )}
                 />
-              </Link>
+              </DateNavigationTarget>
             );
           })}
         </div>
 
-        <Link
-          href={buildFootballHref(nextWeekDate, selectedLeague)}
-          scroll={false}
-          aria-label="다음 주로 이동"
+        <DateNavigationTarget
+          targetDate={nextWeekDate}
+          selectedLeague={selectedLeague}
+          canSelectDateLocally={canSelectDateLocally}
+          onSelectDate={onSelectDate}
+          ariaLabel="다음 주로 이동"
           className="inline-flex h-14 w-7 shrink-0 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:w-8"
         >
           <ChevronRight className="size-4" aria-hidden="true" />
-        </Link>
+        </DateNavigationTarget>
       </div>
     </div>
   );
