@@ -2,13 +2,10 @@ import "server-only";
 import {
   and,
   asc,
-  desc,
   eq,
-  gt,
   gte,
   inArray,
   isNotNull,
-  lt,
   lte,
   ne,
   or,
@@ -21,6 +18,7 @@ import type { LeagueCode, MatchStatus, Sport } from "@/lib/db/schema";
 import type {
   FeaturedMatchItem,
   FootballCalendarDaySummary,
+  LeagueFilterValue,
   LiveMatchPatch,
   MatchCardItem,
   NearestMatchHint,
@@ -210,14 +208,15 @@ export async function getFootballMonthCalendar(
 }
 
 /**
- * Fetches cached LoL matches for a KST month (`YYYY-MM`).
+ * Fetches cached matches for a sport and KST month (`YYYY-MM`).
  */
-export async function getLolMonthMatches(
+export async function getSportMonthMatches(
+  sport: Sport,
   monthKst: string,
   todayMonthKst: string,
 ): Promise<MatchCardItem[]> {
   "use cache";
-  cacheTag(`matches-lol-${monthKst}`);
+  cacheTag(`matches-${sport}-${monthKst}`);
   if (monthKst < todayMonthKst) {
     cacheLife("days");
   } else {
@@ -229,10 +228,90 @@ export async function getLolMonthMatches(
     .select(matchCardSelect)
     .from(matches)
     .innerJoin(leagues, eq(matches.leagueCode, leagues.code))
-    .where(and(eq(matches.sport, "lol"), eq(matches.matchMonthKst, monthKst)))
+    .where(and(eq(matches.sport, sport), eq(matches.matchMonthKst, monthKst)))
     .orderBy(asc(matches.startTime), asc(leagues.priority));
 
   return rows.map(toMatchCardItem);
+}
+
+/**
+ * Fetches cached LoL matches for a KST month (`YYYY-MM`).
+ */
+export async function getLolMonthMatches(
+  monthKst: string,
+  todayMonthKst: string,
+): Promise<MatchCardItem[]> {
+  return getSportMonthMatches("lol", monthKst, todayMonthKst);
+}
+
+/**
+ * Computes nearest upcoming (or latest past) non-canceled match hints per league and overall
+ * for a sport in a single aggregated query.
+ */
+export async function getSportNearestMatchHints(
+  sport: Sport,
+  referenceDateKst: string,
+): Promise<Partial<Record<LeagueFilterValue, NearestMatchHint>>> {
+  "use cache";
+  cacheTag(`matches-next-${sport}`);
+  cacheLife("hours");
+
+  const db = getDb();
+  const rows = await db
+    .select({
+      leagueCode: matches.leagueCode,
+      nextDate: sql<string | null>`(min(${matches.matchDateKst}) filter (where ${matches.matchDateKst} > ${referenceDateKst}))::text`,
+      latestDate: sql<string | null>`(max(${matches.matchDateKst}) filter (where ${matches.matchDateKst} < ${referenceDateKst}))::text`,
+    })
+    .from(matches)
+    .where(and(eq(matches.sport, sport), ne(matches.status, "CANCELED")))
+    .groupBy(matches.leagueCode);
+
+  const hints: Partial<Record<LeagueFilterValue, NearestMatchHint>> = {};
+  let overallNextDate: string | null = null;
+  let overallLatestDate: string | null = null;
+
+  for (const row of rows) {
+    if (row.nextDate) {
+      hints[row.leagueCode] = {
+        direction: "next",
+        matchDateKst: row.nextDate,
+        matchMonthKst: row.nextDate.slice(0, 7),
+      };
+      if (overallNextDate === null || row.nextDate < overallNextDate) {
+        overallNextDate = row.nextDate;
+      }
+    } else if (row.latestDate) {
+      hints[row.leagueCode] = {
+        direction: "latest",
+        matchDateKst: row.latestDate,
+        matchMonthKst: row.latestDate.slice(0, 7),
+      };
+    }
+
+    if (
+      row.latestDate &&
+      (overallLatestDate === null || row.latestDate > overallLatestDate)
+    ) {
+      overallLatestDate = row.latestDate;
+    }
+  }
+
+  if (overallNextDate) {
+    hints.all = {
+      direction: "next",
+      matchDateKst: overallNextDate,
+      matchMonthKst: overallNextDate.slice(0, 7),
+    };
+  } else if (overallLatestDate) {
+    hints.all = {
+      direction: "latest",
+      matchDateKst: overallLatestDate,
+      matchMonthKst: overallLatestDate.slice(0, 7),
+    };
+  }
+
+  return hints;
 }
 
 /**
@@ -244,59 +323,8 @@ export async function getNearestMatchHint(
   referenceDateKst: string,
   leagueCode?: LeagueCode,
 ): Promise<NearestMatchHint | null> {
-  "use cache";
-  cacheTag(`matches-next-${sport}`);
-  cacheLife("hours");
-
-  const db = getDb();
-  const baseConditions = [
-    eq(matches.sport, sport),
-    ne(matches.status, "CANCELED"),
-  ];
-
-  if (leagueCode) {
-    baseConditions.push(eq(matches.leagueCode, leagueCode));
-  }
-
-  const nextRows = await db
-    .select({
-      matchDateKst: matches.matchDateKst,
-      matchMonthKst: matches.matchMonthKst,
-    })
-    .from(matches)
-    .where(and(...baseConditions, gt(matches.matchDateKst, referenceDateKst)))
-    .orderBy(asc(matches.matchDateKst), asc(matches.startTime))
-    .limit(1);
-
-  const nextMatch = nextRows[0];
-  if (nextMatch) {
-    return {
-      direction: "next",
-      matchDateKst: nextMatch.matchDateKst,
-      matchMonthKst: nextMatch.matchMonthKst,
-    };
-  }
-
-  const latestRows = await db
-    .select({
-      matchDateKst: matches.matchDateKst,
-      matchMonthKst: matches.matchMonthKst,
-    })
-    .from(matches)
-    .where(and(...baseConditions, lt(matches.matchDateKst, referenceDateKst)))
-    .orderBy(desc(matches.matchDateKst), desc(matches.startTime))
-    .limit(1);
-
-  const latestMatch = latestRows[0];
-  if (latestMatch) {
-    return {
-      direction: "latest",
-      matchDateKst: latestMatch.matchDateKst,
-      matchMonthKst: latestMatch.matchMonthKst,
-    };
-  }
-
-  return null;
+  const hints = await getSportNearestMatchHints(sport, referenceDateKst);
+  return hints[leagueCode ?? "all"] ?? null;
 }
 
 const SIX_HOURS_MS = 6 * 60 * 60 * 1000;

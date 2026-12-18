@@ -129,18 +129,20 @@ const curateSportFeatured = async (
         .where(and(eq(matches.sport, sport), eq(matches.isFeatured, true)))
         .returning({ id: matches.id });
 
-      for (const selection of selections) {
-        await tx
-          .update(matches)
-          .set({
-            isFeatured: true,
-            featuredRank: selection.rank,
-            featuredReason: selection.reason,
-            featuredSourceUrl: null,
-            featuredUpdatedAt: now,
-          })
-          .where(and(eq(matches.id, selection.matchId), eq(matches.sport, sport)));
-      }
+      await Promise.all(
+        selections.map((selection) =>
+          tx
+            .update(matches)
+            .set({
+              isFeatured: true,
+              featuredRank: selection.rank,
+              featuredReason: selection.reason,
+              featuredSourceUrl: null,
+              featuredUpdatedAt: now,
+            })
+            .where(and(eq(matches.id, selection.matchId), eq(matches.sport, sport))),
+        ),
+      );
 
       return {
         clearedCount: clearedRows.length,
@@ -230,7 +232,7 @@ export const runCurateFeatured = async (): Promise<FeaturedCurationRunResult> =>
     ? [...FEATURED_REVALIDATE_TAGS]
     : [];
   for (const tag of revalidatedTags) {
-    revalidateTag(tag, { expire: 0 });
+    revalidateTag(tag, tag === "matches-featured" ? { expire: 0 } : "max");
   }
 
   return {

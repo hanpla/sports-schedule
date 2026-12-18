@@ -103,6 +103,7 @@ export const matches = pgTable(
       table.startTime,
     ),
     index("idx_matches_status_start").on(table.status, table.startTime),
+    index("idx_matches_updated_at").on(table.updatedAt),
     index("idx_matches_live_start")
       .on(table.startTime)
       .where(sql`${table.status} = 'LIVE'`),

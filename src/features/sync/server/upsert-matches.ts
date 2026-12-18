@@ -110,64 +110,68 @@ export const upsertMatchesResult = async (
 
   const db = getDb();
   const chunks = chunkArray(uniqueMatches, UPSERT_CHUNK_SIZE);
-  const changedTargets: ChangedMatchTarget[] = [];
+  const chunkResults = await Promise.all(
+    chunks.map(async (chunk) => {
+      const returnedRows = await db
+        .insert(matches)
+        .values(chunk)
+        .onConflictDoUpdate({
+          target: [matches.provider, matches.sport, matches.externalId],
+          set: {
+            leagueCode: sql`excluded.league_code`,
+            season: sql`excluded.season`,
+            round: sql`excluded.round`,
+            homeTeamId: sql`excluded.home_team_id`,
+            homeTeamName: sql`excluded.home_team_name`,
+            homeTeamLogo: sql`excluded.home_team_logo`,
+            awayTeamId: sql`excluded.away_team_id`,
+            awayTeamName: sql`excluded.away_team_name`,
+            awayTeamLogo: sql`excluded.away_team_logo`,
+            homeScore: guardedHomeScore,
+            awayScore: guardedAwayScore,
+            status: guardedStatus,
+            statusDetail: guardedStatusDetail,
+            startTime: sql`excluded.start_time`,
+            matchDateKst: sql`excluded.match_date_kst`,
+            matchMonthKst: sql`excluded.match_month_kst`,
+            updatedAt: sql`now()`,
+          },
+          setWhere: sql`(
+            ${matches.leagueCode}, ${matches.season}, ${matches.round},
+            ${matches.homeTeamId}, ${matches.homeTeamName}, ${matches.homeTeamLogo},
+            ${matches.awayTeamId}, ${matches.awayTeamName}, ${matches.awayTeamLogo},
+            ${matches.homeScore}, ${matches.awayScore}, ${matches.status},
+            ${matches.statusDetail}, ${matches.startTime}, ${matches.matchDateKst},
+            ${matches.matchMonthKst}
+          ) IS DISTINCT FROM (
+            excluded.league_code, excluded.season, excluded.round,
+            excluded.home_team_id, excluded.home_team_name, excluded.home_team_logo,
+            excluded.away_team_id, excluded.away_team_name, excluded.away_team_logo,
+            ${guardedHomeScore}, ${guardedAwayScore}, ${guardedStatus},
+            ${guardedStatusDetail}, excluded.start_time, excluded.match_date_kst,
+            excluded.match_month_kst
+          )`,
+        })
+        .returning({
+          sport: matches.sport,
+          matchDateKst: matches.matchDateKst,
+          matchMonthKst: matches.matchMonthKst,
+          isFeatured: matches.isFeatured,
+        });
 
-  for (const chunk of chunks) {
-    const returnedRows = await db
-      .insert(matches)
-      .values(chunk)
-      .onConflictDoUpdate({
-        target: [matches.provider, matches.sport, matches.externalId],
-        set: {
-          leagueCode: sql`excluded.league_code`,
-          season: sql`excluded.season`,
-          round: sql`excluded.round`,
-          homeTeamId: sql`excluded.home_team_id`,
-          homeTeamName: sql`excluded.home_team_name`,
-          homeTeamLogo: sql`excluded.home_team_logo`,
-          awayTeamId: sql`excluded.away_team_id`,
-          awayTeamName: sql`excluded.away_team_name`,
-          awayTeamLogo: sql`excluded.away_team_logo`,
-          homeScore: guardedHomeScore,
-          awayScore: guardedAwayScore,
-          status: guardedStatus,
-          statusDetail: guardedStatusDetail,
-          startTime: sql`excluded.start_time`,
-          matchDateKst: sql`excluded.match_date_kst`,
-          matchMonthKst: sql`excluded.match_month_kst`,
-          updatedAt: sql`now()`,
-        },
-        setWhere: sql`(
-          ${matches.leagueCode}, ${matches.season}, ${matches.round},
-          ${matches.homeTeamId}, ${matches.homeTeamName}, ${matches.homeTeamLogo},
-          ${matches.awayTeamId}, ${matches.awayTeamName}, ${matches.awayTeamLogo},
-          ${matches.homeScore}, ${matches.awayScore}, ${matches.status},
-          ${matches.statusDetail}, ${matches.startTime}, ${matches.matchDateKst},
-          ${matches.matchMonthKst}
-        ) IS DISTINCT FROM (
-          excluded.league_code, excluded.season, excluded.round,
-          excluded.home_team_id, excluded.home_team_name, excluded.home_team_logo,
-          excluded.away_team_id, excluded.away_team_name, excluded.away_team_logo,
-          ${guardedHomeScore}, ${guardedAwayScore}, ${guardedStatus},
-          ${guardedStatusDetail}, excluded.start_time, excluded.match_date_kst,
-          excluded.match_month_kst
-        )`,
-      })
-      .returning({
-        sport: matches.sport,
-        matchDateKst: matches.matchDateKst,
-        matchMonthKst: matches.matchMonthKst,
-      });
+      return returnedRows.map(
+        (row): ChangedMatchTarget => ({
+          sport: row.sport,
+          matchDateKst: row.matchDateKst,
+          matchMonthKst: row.matchMonthKst,
+          isCalendarChanged: row.sport === "football",
+          isFeatured: row.isFeatured,
+        }),
+      );
+    }),
+  );
 
-    for (const row of returnedRows) {
-      changedTargets.push({
-        sport: row.sport,
-        matchDateKst: row.matchDateKst,
-        matchMonthKst: row.matchMonthKst,
-        isCalendarChanged: row.sport === "football",
-      });
-    }
-  }
+  const changedTargets = chunkResults.flat();
 
   return {
     fetchedCount: result.matches.length,

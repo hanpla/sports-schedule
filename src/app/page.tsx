@@ -18,16 +18,23 @@ async function HomeWeekContent() {
   const weekDates = getKstWeekDates(now);
   const lastWeekDate = weekDates[weekDates.length - 1] ?? todayKst;
 
-  const [
-    initialMatches,
-    initialFeaturedMatches,
-    footballNextHint,
-    lolNextHint,
-  ] = await Promise.all([
+  const [initialMatches, initialFeaturedMatches] = await Promise.all([
     getWeekMatches(weekDates),
     getFeaturedMatches(),
-    getNearestMatchHint("football", lastWeekDate),
-    getNearestMatchHint("lol", lastWeekDate),
+  ]);
+
+  const hasFootballMatches = initialMatches.some(
+    (match) => match.sport === "football",
+  );
+  const hasLolMatches = initialMatches.some((match) => match.sport === "lol");
+
+  const [footballNextHint, lolNextHint] = await Promise.all([
+    hasFootballMatches
+      ? Promise.resolve(null)
+      : getNearestMatchHint("football", lastWeekDate),
+    hasLolMatches
+      ? Promise.resolve(null)
+      : getNearestMatchHint("lol", lastWeekDate),
   ]);
 
   return (

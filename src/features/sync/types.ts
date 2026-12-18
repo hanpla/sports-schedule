@@ -42,6 +42,7 @@ export type ChangedMatchTarget = {
   matchDateKst: string;
   matchMonthKst: string;
   isCalendarChanged: boolean;
+  isFeatured: boolean;
 };
 
 export type SportSyncReport = {

@@ -6,7 +6,8 @@ import type { ChangedMatchTarget } from "../types";
 
 /**
  * Computes deduplicated Next.js cache tags from changed match targets
- * and invalidates each immediately using `revalidateTag(tag, { expire: 0 })`.
+ * and invalidates `"matches-live"` immediately (`{ expire: 0 }`) while marking
+ * remaining tags stale-while-revalidate (`"max"`).
  */
 export const computeRevalidationTags = (
   targets: ChangedMatchTarget[],
@@ -16,11 +17,15 @@ export const computeRevalidationTags = (
   }
 
   const weekDateSet = new Set(getKstWeekDates());
-  const tags = new Set<string>(["matches-live", "matches-featured"]);
+  const tags = new Set<string>(["matches-live"]);
   const affectedSports = new Set<Sport>();
 
   for (const target of targets) {
     affectedSports.add(target.sport);
+
+    if (target.isFeatured) {
+      tags.add("matches-featured");
+    }
 
     if (weekDateSet.has(target.matchDateKst)) {
       tags.add("matches-week");
@@ -29,6 +34,7 @@ export const computeRevalidationTags = (
 
     if (target.sport === "football") {
       tags.add(`matches-football-${target.matchDateKst}`);
+      tags.add(`matches-football-${target.matchMonthKst}`);
       if (target.isCalendarChanged) {
         tags.add(`matches-football-calendar-${target.matchMonthKst}`);
       }
@@ -49,7 +55,7 @@ export const revalidateChangedMatches = (
 ): string[] => {
   const tags = computeRevalidationTags(targets);
   for (const tag of tags) {
-    revalidateTag(tag, { expire: 0 });
+    revalidateTag(tag, tag === "matches-live" ? { expire: 0 } : "max");
   }
   return tags;
 };
