@@ -41,9 +41,8 @@ export const isMatchFavorited = (
   const homeKey = makeTeamKey(match.sport, match.homeTeamId);
   const awayKey = makeTeamKey(match.sport, match.awayTeamId);
 
-  return (
-    favorites.teamKeys.includes(homeKey) ||
-    favorites.teamKeys.includes(awayKey)
+  return favorites.teams.some(
+    (team) => team.teamKey === homeKey || team.teamKey === awayKey,
   );
 };
 
@@ -61,11 +60,11 @@ export const isMatchTeamFavoritedWithSet = (
 
 /** Return whether the user has saved at least one team favorite. */
 export const hasAnyFavorites = (favorites: FavoritesStorage): boolean =>
-  favorites.teamKeys.length > 0;
+  favorites.teams.length > 0;
 
 /** Count total favorited teams. */
 export const getFavoritesCount = (favorites: FavoritesStorage): number =>
-  favorites.teamKeys.length;
+  favorites.teams.length;
 
 /** Provide a readable fallback team label when no cached team name exists. */
 export const getFavoriteTeamFallbackName = (

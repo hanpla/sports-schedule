@@ -8,8 +8,6 @@ import {
   getFavoritesSnapshot,
   getFavoriteTeamKeySet,
   getFavoriteTeamKeySetServerSnapshot,
-  getTeamLabelsServerSnapshot,
-  getTeamLabelsSnapshot,
   isFavoriteKeyActive,
   removeTeamFavorite,
   subscribeFavoriteKey,
@@ -29,12 +27,6 @@ export const useFavorites = () => {
     subscribeFavorites,
     getFavoritesSnapshot,
     getFavoritesServerSnapshot,
-  );
-
-  const teamLabels = useSyncExternalStore(
-    subscribeFavorites,
-    getTeamLabelsSnapshot,
-    getTeamLabelsServerSnapshot,
   );
 
   const teamKeySet = useSyncExternalStore(
@@ -60,7 +52,7 @@ export const useFavorites = () => {
 
   return {
     favorites,
-    teamLabels,
+    teams: favorites.teams,
     teamKeySet,
     isHydrated,
     hasFavorites,

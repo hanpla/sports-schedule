@@ -16,16 +16,11 @@ import {
 import { SPORT_META } from "@/lib/sports";
 import { cn } from "@/lib/utils";
 import { useFavorites } from "../hooks/use-favorites";
-import {
-  getFavoriteTeamFallbackName,
-  parseTeamKey,
-} from "../utils";
 
 /** Sheet dialog for managing favorited teams. */
 export function FavoritesManagerSheet() {
   const {
-    favorites,
-    teamLabels,
+    teams,
     isHydrated,
     totalCount,
     removeTeam,
@@ -34,7 +29,7 @@ export function FavoritesManagerSheet() {
 
   const teamsHeadingId = useId();
   const displayCount = isHydrated ? totalCount : 0;
-  const savedTeamKeys = isHydrated ? favorites.teamKeys : [];
+  const savedTeams = isHydrated ? teams : [];
 
   return (
     <Sheet>
@@ -86,11 +81,11 @@ export function FavoritesManagerSheet() {
                 즐겨찾기한 팀
               </h3>
               <span className="text-xs font-medium text-muted-foreground tabular-nums">
-                {savedTeamKeys.length}
+                {savedTeams.length}
               </span>
             </div>
 
-            {savedTeamKeys.length === 0 ? (
+            {savedTeams.length === 0 ? (
               <div className="rounded-lg border border-border bg-surface-subtle/50 px-4 py-5 text-center">
                 <Star
                   className="mx-auto size-5 text-muted-foreground/45"
@@ -104,24 +99,12 @@ export function FavoritesManagerSheet() {
               </div>
             ) : (
               <ul className="space-y-2">
-                {savedTeamKeys.map((teamKey) => {
-                  const parsed = parseTeamKey(teamKey);
-                  const sport = parsed?.sport;
-                  const sportLabel = sport
-                    ? SPORT_META[sport].shortLabel
-                    : "팀";
-                  const displayName =
-                    teamLabels[teamKey] ??
-                    (parsed
-                      ? getFavoriteTeamFallbackName(
-                          parsed.sport,
-                          parsed.externalTeamId,
-                        )
-                      : teamKey);
+                {savedTeams.map((team) => {
+                  const sportLabel = SPORT_META[team.sport].shortLabel;
 
                   return (
                     <li
-                      key={teamKey}
+                      key={team.teamKey}
                       className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-2"
                     >
                       <div className="flex min-w-0 items-center gap-2">
@@ -129,14 +112,14 @@ export function FavoritesManagerSheet() {
                           variant="secondary"
                           className={cn(
                             "shrink-0 px-1.5 py-0 text-[11px] font-semibold",
-                            sport === "football" && "text-football",
-                            sport === "lol" && "text-lol",
+                            team.sport === "football" && "text-football",
+                            team.sport === "lol" && "text-lol",
                           )}
                         >
                           {sportLabel}
                         </Badge>
                         <span className="truncate text-sm font-medium text-foreground">
-                          {displayName}
+                          {team.name}
                         </span>
                       </div>
 
@@ -144,8 +127,8 @@ export function FavoritesManagerSheet() {
                         variant="ghost"
                         size="icon"
                         className="size-7 shrink-0 text-muted-foreground hover:text-destructive"
-                        aria-label={`${displayName} 즐겨찾기 삭제`}
-                        onClick={() => removeTeam(teamKey)}
+                        aria-label={`${team.name} 즐겨찾기 삭제`}
+                        onClick={() => removeTeam(team.teamKey)}
                       >
                         <X className="size-3.5" aria-hidden="true" />
                       </Button>
