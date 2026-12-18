@@ -1,9 +1,11 @@
 import "server-only";
 
 import { GoogleGenAI } from "@google/genai";
+import { getVercelOidcToken } from "@vercel/oidc";
+import { ExternalAccountClient } from "google-auth-library";
 
 import type { Sport } from "@/lib/db/schema";
-import { getVertexAiEnv } from "@/lib/env";
+import { getVertexAiEnv, type VertexAiEnv } from "@/lib/env";
 
 import {
   buildFeaturedSystemInstruction,
@@ -15,19 +17,49 @@ import type { FeaturedCandidateMatch, FeaturedSelection } from "../types";
 
 let cachedVertexAiClient: GoogleGenAI | null = null;
 
-const getVertexAiClient = (): GoogleGenAI => {
+const getVertexAiClient = (env: VertexAiEnv): GoogleGenAI => {
   if (cachedVertexAiClient !== null) {
     return cachedVertexAiClient;
   }
 
-  const env = getVertexAiEnv();
+  if (env.authMode === "wif") {
+    const audience = `//iam.googleapis.com/projects/${env.wif.projectNumber}/locations/global/workloadIdentityPools/${env.wif.workloadIdentityPoolId}/providers/${env.wif.workloadIdentityPoolProviderId}`;
+    const serviceAccountImpersonationUrl = `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${env.wif.serviceAccountEmail}:generateAccessToken`;
+
+    const authClient = ExternalAccountClient.fromJSON({
+      type: "external_account",
+      audience,
+      subject_token_type: "urn:ietf:params:oauth:token-type:jwt",
+      token_url: "https://sts.googleapis.com/v1/token",
+      service_account_impersonation_url: serviceAccountImpersonationUrl,
+      subject_token_supplier: {
+        getSubjectToken: () => getVercelOidcToken(),
+      },
+    });
+
+    if (!authClient) {
+      throw new Error("Failed to initialize GCP Workload Identity Federation auth client");
+    }
+
+    cachedVertexAiClient = new GoogleGenAI({
+      vertexai: true,
+      project: env.projectId,
+      location: env.location,
+      googleAuthOptions: {
+        authClient,
+      },
+      httpOptions: {
+        timeout: VERTEX_AI_TIMEOUT_MS,
+      },
+    });
+
+    return cachedVertexAiClient;
+  }
+
   cachedVertexAiClient = new GoogleGenAI({
     vertexai: true,
     project: env.projectId,
     location: env.location,
-    googleAuthOptions: {
-      credentials: env.credentials,
-    },
     httpOptions: {
       timeout: VERTEX_AI_TIMEOUT_MS,
     },
@@ -50,7 +82,7 @@ export const requestFeaturedSelectionsForSport = async (
   }
 
   const env = getVertexAiEnv();
-  const ai = getVertexAiClient();
+  const ai = getVertexAiClient(env);
   const response = await ai.models.generateContent({
     model: env.model,
     contents: buildFeaturedUserPrompt(sport, todayKst, candidates),

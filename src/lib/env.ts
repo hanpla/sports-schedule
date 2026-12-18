@@ -37,21 +37,30 @@ export const getServerEnv = (): ServerEnv => {
 
 export const getCronSecret = (): string => getServerEnv().CRON_SECRET;
 
-const vertexServiceAccountSchema = z.object({
-  project_id: z.string().min(1),
-  client_email: z.string().min(1),
-  private_key: z.string().min(1),
+const vertexAiWifSchema = z.object({
+  projectNumber: z.string().regex(/^\d+$/),
+  workloadIdentityPoolId: z.string().min(1),
+  workloadIdentityPoolProviderId: z.string().min(1),
+  serviceAccountEmail: z.email(),
 });
 
-export type VertexAiEnv = {
-  projectId: string;
-  location: string;
-  model: string;
-  credentials: {
-    client_email: string;
-    private_key: string;
-  };
-};
+export type VertexAiWifConfig = z.infer<typeof vertexAiWifSchema>;
+
+export type VertexAiEnv =
+  | {
+      projectId: string;
+      location: string;
+      model: string;
+      authMode: "wif";
+      wif: VertexAiWifConfig;
+    }
+  | {
+      projectId: string;
+      location: string;
+      model: string;
+      authMode: "adc";
+      wif: null;
+    };
 
 let cachedVertexAiEnv: VertexAiEnv | null = null;
 
@@ -66,49 +75,74 @@ const readOptionalTrimmedEnv = (key: string): string | undefined => {
 };
 
 /**
- * Lazily parses and caches Vertex AI credentials and model settings.
- * Kept separate from getServerEnv() so routes and local dev without GCP keys stay unaffected.
+ * Lazily parses and caches Vertex AI auth mode (WIF or local ADC) and model settings.
+ * Kept separate from getServerEnv() so routes and local dev without GCP config stay unaffected.
  */
 export const getVertexAiEnv = (): VertexAiEnv => {
   if (cachedVertexAiEnv !== null) {
     return cachedVertexAiEnv;
   }
 
-  const rawKey = readOptionalTrimmedEnv("GCP_SERVICE_ACCOUNT_KEY");
-  if (!rawKey) {
-    throw new Error("Missing or invalid Vertex AI environment variable: GCP_SERVICE_ACCOUNT_KEY");
+  const projectId = readOptionalTrimmedEnv("GCP_PROJECT_ID");
+  if (!projectId) {
+    throw new Error("Missing or invalid server environment variables: GCP_PROJECT_ID");
   }
 
-  const jsonPayload = rawKey.startsWith("{")
-    ? rawKey
-    : Buffer.from(rawKey, "base64").toString("utf8");
+  const location = readOptionalTrimmedEnv("GCP_LOCATION") ?? "global";
+  const model = readOptionalTrimmedEnv("GCP_VERTEX_MODEL") ?? "gemini-4-neon";
 
-  let parsedJson: unknown;
-  try {
-    parsedJson = JSON.parse(jsonPayload);
-  } catch {
-    throw new Error("Invalid Vertex AI service account JSON in GCP_SERVICE_ACCOUNT_KEY");
+  const wifEntries = [
+    ["GCP_PROJECT_NUMBER", readOptionalTrimmedEnv("GCP_PROJECT_NUMBER")],
+    ["GCP_WORKLOAD_IDENTITY_POOL_ID", readOptionalTrimmedEnv("GCP_WORKLOAD_IDENTITY_POOL_ID")],
+    [
+      "GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID",
+      readOptionalTrimmedEnv("GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID"),
+    ],
+    ["GCP_SERVICE_ACCOUNT_EMAIL", readOptionalTrimmedEnv("GCP_SERVICE_ACCOUNT_EMAIL")],
+  ] as const;
+
+  const missingWifKeys = wifEntries
+    .filter(([, value]) => value === undefined)
+    .map(([key]) => key);
+
+  if (missingWifKeys.length === wifEntries.length) {
+    cachedVertexAiEnv = {
+      projectId,
+      location,
+      model,
+      authMode: "adc",
+      wif: null,
+    };
+    return cachedVertexAiEnv;
   }
 
-  const parsedCredentials = vertexServiceAccountSchema.safeParse(parsedJson);
-  if (!parsedCredentials.success) {
-    const invalidFields = parsedCredentials.error.issues
+  if (missingWifKeys.length > 0) {
+    throw new Error(
+      `Incomplete Vertex AI Workload Identity Federation configuration; missing: ${missingWifKeys.join(", ")}`,
+    );
+  }
+
+  const parsedWif = vertexAiWifSchema.safeParse({
+    projectNumber: wifEntries[0][1],
+    workloadIdentityPoolId: wifEntries[1][1],
+    workloadIdentityPoolProviderId: wifEntries[2][1],
+    serviceAccountEmail: wifEntries[3][1],
+  });
+
+  if (!parsedWif.success) {
+    const invalidFields = parsedWif.error.issues
       .map((issue) => issue.path.join("."))
       .filter((field) => field.length > 0);
     const fieldSummary = invalidFields.length > 0 ? invalidFields.join(", ") : "unknown";
-    throw new Error(`Invalid GCP_SERVICE_ACCOUNT_KEY fields: ${fieldSummary}`);
+    throw new Error(`Invalid Vertex AI WIF environment variables: ${fieldSummary}`);
   }
 
-  const normalizedPrivateKey = parsedCredentials.data.private_key.replace(/\\n/g, "\n");
-
   cachedVertexAiEnv = {
-    projectId: readOptionalTrimmedEnv("GCP_PROJECT_ID") ?? parsedCredentials.data.project_id,
-    location: readOptionalTrimmedEnv("GCP_LOCATION") ?? "global",
-    model: readOptionalTrimmedEnv("GCP_VERTEX_MODEL") ?? "gemini-4-neon",
-    credentials: {
-      client_email: parsedCredentials.data.client_email,
-      private_key: normalizedPrivateKey,
-    },
+    projectId,
+    location,
+    model,
+    authMode: "wif",
+    wif: parsedWif.data,
   };
 
   return cachedVertexAiEnv;
