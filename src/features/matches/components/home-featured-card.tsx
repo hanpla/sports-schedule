@@ -3,78 +3,42 @@
 import { memo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { FavoriteToggleButton } from "@/features/favorites/components/favorite-toggle-button";
-import { getKstTimeString, getKstWeekdayLabel } from "@/lib/date";
+import { getKstTimeString } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import type { FeaturedMatchItem } from "../types";
+import {
+  formatCompactKstDate,
+  getMatchDisplayState,
+  getScoreToneClass,
+} from "../utils";
 import { LeagueEmblem, TeamEmblem } from "./emblem";
 
 export type HomeFeaturedCardProps = {
   match: FeaturedMatchItem;
 };
 
-const formatFeaturedKstDateTime = (
-  matchDateKst: string,
-  startTimeIso: string,
-): string => {
-  const monthDay = `${matchDateKst.slice(5, 7)}/${matchDateKst.slice(8, 10)}`;
-  const weekday = getKstWeekdayLabel(matchDateKst);
-  const kickoffTime = getKstTimeString(startTimeIso);
-  return `${monthDay} (${weekday}) ${kickoffTime}`;
-};
-
-const getScoreToneClass = (
-  isTeamWinner: boolean,
-  isOpponentWinner: boolean,
-): string => {
-  if (isTeamWinner) {
-    return "font-bold text-foreground";
-  }
-  if (isOpponentWinner) {
-    return "font-normal text-muted-foreground";
-  }
-  return "font-semibold text-foreground";
-};
-
 /** Editorial AI-curated featured match card with live score updates and one-line pick reason. */
 export const HomeFeaturedCard = memo(function HomeFeaturedCard({
   match,
 }: HomeFeaturedCardProps) {
-  const isLive = match.status === "LIVE";
-  const isFinished = match.status === "FINISHED";
-  const isPostponed = match.status === "POSTPONED";
-  const isCanceled = match.status === "CANCELED";
-  const hasNumericScore =
-    (isLive || isFinished) &&
-    match.homeScore !== null &&
-    match.awayScore !== null;
+  const {
+    isLive,
+    isFinished,
+    isPostponed,
+    isCanceled,
+    hasNumericScore,
+    isHomeWinner,
+    isAwayWinner,
+    isHomeTbd,
+    isAwayTbd,
+    homeNameClass,
+    awayNameClass,
+  } = getMatchDisplayState(match);
 
-  const homeScore = match.homeScore ?? 0;
-  const awayScore = match.awayScore ?? 0;
-  const isHomeWinner = isFinished && hasNumericScore && homeScore > awayScore;
-  const isAwayWinner = isFinished && hasNumericScore && awayScore > homeScore;
-
-  const isHomeTbd = match.homeTeamId.toLowerCase() === "tbd";
-  const isAwayTbd = match.awayTeamId.toLowerCase() === "tbd";
-
-  const dateTimeLabel = formatFeaturedKstDateTime(
-    match.matchDateKst,
-    match.startTimeIso,
-  );
+  const dateTimeLabel = `${formatCompactKstDate(match.matchDateKst)} ${getKstTimeString(match.startTimeIso)}`;
   const metaTitle = match.round
     ? `${match.leagueName} · ${match.round}`
     : match.leagueName;
-
-  const homeNameClass = isHomeWinner
-    ? "font-bold text-foreground"
-    : isFinished && isAwayWinner
-      ? "font-normal text-muted-foreground"
-      : "font-medium text-foreground";
-
-  const awayNameClass = isAwayWinner
-    ? "font-bold text-foreground"
-    : isFinished && isHomeWinner
-      ? "font-normal text-muted-foreground"
-      : "font-medium text-foreground";
 
   return (
     <article

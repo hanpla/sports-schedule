@@ -1,3 +1,4 @@
+import { getKstWeekdayLabel } from "@/lib/date";
 import type { LeagueCode, Sport } from "@/lib/db/schema";
 import { LEAGUES_BY_SPORT } from "@/lib/sports";
 import type {
@@ -287,4 +288,98 @@ export const getTeamMonogram = (name: string): string => {
   }
 
   return Array.from(trimmed).slice(0, 3).join("").toUpperCase();
+};
+
+/**
+ * Formats a YYYY-MM-DD KST date string into compact `MM/DD (요일)` display text.
+ */
+export const formatCompactKstDate = (matchDateKst: string): string => {
+  const monthDay = `${matchDateKst.slice(5, 7)}/${matchDateKst.slice(8, 10)}`;
+  const weekday = getKstWeekdayLabel(matchDateKst);
+  return `${monthDay} (${weekday})`;
+};
+
+/**
+ * Returns the typography tone class for a team's score cell based on match outcome.
+ */
+export const getScoreToneClass = (
+  isTeamWinner: boolean,
+  isOpponentWinner: boolean,
+): string => {
+  if (isTeamWinner) {
+    return "font-bold text-foreground";
+  }
+  if (isOpponentWinner) {
+    return "font-normal text-muted-foreground";
+  }
+  return "font-semibold text-foreground";
+};
+
+export type MatchDisplayState = {
+  isLive: boolean;
+  isFinished: boolean;
+  isPostponed: boolean;
+  isCanceled: boolean;
+  hasNumericScore: boolean;
+  isHomeWinner: boolean;
+  isAwayWinner: boolean;
+  isHomeTbd: boolean;
+  isAwayTbd: boolean;
+  homeNameClass: string;
+  awayNameClass: string;
+};
+
+const getTeamNameClass = (
+  isWinner: boolean,
+  isFinished: boolean,
+  isOpponentWinner: boolean,
+): string => {
+  if (isWinner) {
+    return "font-bold text-foreground";
+  }
+  if (isFinished && isOpponentWinner) {
+    return "font-normal text-muted-foreground";
+  }
+  return "font-medium text-foreground";
+};
+
+/**
+ * Derives shared match status, winner, TBD, and team name typography flags for scoreboard UIs.
+ */
+export const getMatchDisplayState = (
+  match: Pick<
+    MatchCardItem,
+    "status" | "homeScore" | "awayScore" | "homeTeamId" | "awayTeamId"
+  >,
+): MatchDisplayState => {
+  const isLive = match.status === "LIVE";
+  const isFinished = match.status === "FINISHED";
+  const isPostponed = match.status === "POSTPONED";
+  const isCanceled = match.status === "CANCELED";
+  const hasNumericScore =
+    (isLive || isFinished) &&
+    match.homeScore !== null &&
+    match.awayScore !== null;
+
+  const homeScore = match.homeScore ?? 0;
+  const awayScore = match.awayScore ?? 0;
+  const isHomeWinner = isFinished && hasNumericScore && homeScore > awayScore;
+  const isAwayWinner = isFinished && hasNumericScore && awayScore > homeScore;
+
+  const isHomeTbd = match.homeTeamId.toLowerCase() === "tbd";
+  const isAwayTbd = match.awayTeamId.toLowerCase() === "tbd";
+
+  return {
+    isLive,
+    isFinished,
+    isPostponed,
+    isCanceled,
+    hasNumericScore,
+    isHomeWinner,
+    isAwayWinner,
+    isHomeTbd,
+    isAwayTbd,
+    homeNameClass: getTeamNameClass(isHomeWinner, isFinished, isAwayWinner),
+    awayNameClass: getTeamNameClass(isAwayWinner, isFinished, isHomeWinner),
+  };
 };

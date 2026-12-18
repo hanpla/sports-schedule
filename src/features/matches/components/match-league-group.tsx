@@ -23,6 +23,7 @@ export function MatchLeagueGroup({
     <SurfacePanel
       as="section"
       aria-label={`${group.leagueName} 경기 목록`}
+      className="match-panel-virtualized"
     >
       <SurfacePanelHeader>
         <div className="flex min-w-0 items-center gap-2">

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-pretendard), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
@@ -213,4 +213,9 @@
   .match-card-arrived::after {
     animation-duration: 1.2s;
   }
+}
+
+.match-panel-virtualized {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
 }

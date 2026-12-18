@@ -2,9 +2,14 @@
 
 import { memo } from "react";
 import { FavoriteToggleButton } from "@/features/favorites/components/favorite-toggle-button";
-import { getKstTimeString, getKstWeekdayLabel } from "@/lib/date";
+import { getKstTimeString } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import type { MatchCardItem } from "../types";
+import {
+  formatCompactKstDate,
+  getMatchDisplayState,
+  getScoreToneClass,
+} from "../utils";
 import { LeagueEmblem, TeamEmblem } from "./emblem";
 
 export type MatchRowProps = {
@@ -13,47 +18,25 @@ export type MatchRowProps = {
   shouldShowLeague?: boolean;
 };
 
-const formatCompactKstDate = (matchDateKst: string): string => {
-  const monthDay = `${matchDateKst.slice(5, 7)}/${matchDateKst.slice(8, 10)}`;
-  const weekday = getKstWeekdayLabel(matchDateKst);
-  return `${monthDay} (${weekday})`;
-};
-
-const getScoreToneClass = (
-  isTeamWinner: boolean,
-  isOpponentWinner: boolean,
-): string => {
-  if (isTeamWinner) {
-    return "font-bold text-foreground";
-  }
-  if (isOpponentWinner) {
-    return "font-normal text-muted-foreground";
-  }
-  return "font-semibold text-foreground";
-};
-
 /** High-density editorial 1-row scoreboard item designed to live inside a divided panel. */
 export const MatchRow = memo(function MatchRow({
   match,
   shouldShowDate = false,
   shouldShowLeague = false,
 }: MatchRowProps) {
-  const isLive = match.status === "LIVE";
-  const isFinished = match.status === "FINISHED";
-  const isPostponed = match.status === "POSTPONED";
-  const isCanceled = match.status === "CANCELED";
-  const hasNumericScore =
-    (isLive || isFinished) &&
-    match.homeScore !== null &&
-    match.awayScore !== null;
-
-  const homeScore = match.homeScore ?? 0;
-  const awayScore = match.awayScore ?? 0;
-  const isHomeWinner = isFinished && hasNumericScore && homeScore > awayScore;
-  const isAwayWinner = isFinished && hasNumericScore && awayScore > homeScore;
-
-  const isHomeTbd = match.homeTeamId.toLowerCase() === "tbd";
-  const isAwayTbd = match.awayTeamId.toLowerCase() === "tbd";
+  const {
+    isLive,
+    isFinished,
+    isPostponed,
+    isCanceled,
+    hasNumericScore,
+    isHomeWinner,
+    isAwayWinner,
+    isHomeTbd,
+    isAwayTbd,
+    homeNameClass,
+    awayNameClass,
+  } = getMatchDisplayState(match);
 
   const kickoffTime = getKstTimeString(match.startTimeIso);
   const compactDate = shouldShowDate
@@ -66,18 +49,6 @@ export const MatchRow = memo(function MatchRow({
       : isFinished
         ? "종료"
         : null;
-
-  const homeNameClass = isHomeWinner
-    ? "font-bold text-foreground"
-    : isFinished && isAwayWinner
-      ? "font-normal text-muted-foreground"
-      : "font-medium text-foreground";
-
-  const awayNameClass = isAwayWinner
-    ? "font-bold text-foreground"
-    : isFinished && isHomeWinner
-      ? "font-normal text-muted-foreground"
-      : "font-medium text-foreground";
 
   return (
     <div

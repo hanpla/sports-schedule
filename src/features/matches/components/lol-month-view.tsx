@@ -232,7 +232,7 @@ export function LolMonthView({
                 data-match-date={group.date}
                 aria-label={`${formatKoreanDateLabel(group.date)} 경기`}
                 className={cn(
-                  "scroll-mt-20",
+                  "match-panel-virtualized scroll-mt-20",
                   isHighlighted && "match-card-arrived",
                 )}
               >

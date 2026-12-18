@@ -1,20 +1,14 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { SectionHeader } from "@/components/common/section-header";
-import {
-  SurfacePanel,
-  SurfacePanelList,
-} from "@/components/common/surface-panel";
 import type { Sport } from "@/lib/db/schema";
 import { SPORT_META } from "@/lib/sports";
 import type { MatchCardItem, NearestMatchHint } from "../types";
-import { MatchRow } from "./match-row";
-
-const DEFAULT_INITIAL_LIMIT = 8;
+import { ExpandableMatchPanel } from "./expandable-match-panel";
 
 const SPORT_ROUTE_MAP: Record<Sport, string> = {
   football: "/football",
@@ -66,21 +60,12 @@ export function HomeSportSection({
   sport,
   matches,
   nextHint,
-  maxInitialCount = DEFAULT_INITIAL_LIMIT,
+  maxInitialCount,
 }: HomeSportSectionProps) {
   const headingId = useId();
-  const [isExpanded, setIsExpanded] = useState(false);
 
   const sportMeta = SPORT_META[sport];
   const sportHref = SPORT_ROUTE_MAP[sport];
-  const hasOverflow = matches.length > maxInitialCount;
-  const visibleMatches =
-    hasOverflow && !isExpanded ? matches.slice(0, maxInitialCount) : matches;
-  const remainingCount = matches.length - maxInitialCount;
-
-  const handleToggleExpand = () => {
-    setIsExpanded((prev) => !prev);
-  };
 
   const emptyCta = matches.length === 0 ? buildNextHintCta(sport, nextHint) : null;
   const emptyDescription =
@@ -115,41 +100,12 @@ export function HomeSportSection({
           actionHref={emptyCta.href}
         />
       ) : (
-        <SurfacePanel>
-          <SurfacePanelList>
-            {visibleMatches.map((match) => (
-              <MatchRow
-                key={match.id}
-                match={match}
-                shouldShowDate
-                shouldShowLeague
-              />
-            ))}
-          </SurfacePanelList>
-
-          {hasOverflow ? (
-            <button
-              type="button"
-              aria-expanded={isExpanded}
-              onClick={handleToggleExpand}
-              className="flex w-full items-center justify-center gap-1.5 border-t border-border-subtle bg-surface-subtle/40 py-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-            >
-              {isExpanded ? (
-                <>
-                  <span>접기</span>
-                  <ChevronUp className="size-3.5" aria-hidden="true" />
-                </>
-              ) : (
-                <>
-                  <span className="tabular-nums">
-                    더보기 (+{remainingCount}경기)
-                  </span>
-                  <ChevronDown className="size-3.5" aria-hidden="true" />
-                </>
-              )}
-            </button>
-          ) : null}
-        </SurfacePanel>
+        <ExpandableMatchPanel
+          matches={matches}
+          maxInitialCount={maxInitialCount}
+          shouldShowDate
+          shouldShowLeague
+        />
       )}
     </section>
   );

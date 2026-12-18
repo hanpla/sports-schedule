@@ -1,17 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import localFont from "next/font/local";
 import type { AppNavItem } from "@/components/layout/nav-types";
 import { AppShell } from "@/components/layout/app-shell";
 import { FavoritesManagerSheet } from "@/features/favorites/components/favorites-manager-sheet";
 import "./globals.css";
-
-const pretendard = localFont({
-  src: "./fonts/PretendardVariable.woff2",
-  display: "swap",
-  weight: "45 920",
-  variable: "--font-pretendard",
-});
 
 const APP_NAV_ITEMS: readonly AppNavItem[] = [
   { href: "/", label: "홈" },
@@ -31,7 +23,18 @@ type RootLayoutProps = {
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="ko" className={pretendard.variable}>
+    <html lang="ko">
+      <head>
+        <link
+          rel="preconnect"
+          href="https://cdn.jsdelivr.net"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="stylesheet"
+          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+        />
+      </head>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <AppShell
           navItems={APP_NAV_ITEMS}
