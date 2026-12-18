@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import { Suspense } from "react";
 import { LolMonthView } from "@/features/matches/components/lol-month-view";
 import {
@@ -57,6 +58,45 @@ const parseOptionalMonthParam = (raw: string | undefined): number | undefined =>
   return parsed;
 };
 
+async function getCachedLolMonthPayload(
+  requestedYear: number | undefined,
+  requestedMonth: number | undefined,
+) {
+  "use cache";
+  const now = new Date();
+  const todayKst = getKstDateString(now);
+  const todayMonthKst = getKstMonthString(now);
+  const currentKst = getKstYearMonth(now);
+
+  const selectedYear = requestedYear ?? currentKst.year;
+  const selectedMonth = requestedMonth ?? currentKst.month;
+  const selectedMonthKst = formatKstMonthString(selectedYear, selectedMonth);
+
+  if (selectedMonthKst < todayMonthKst) {
+    cacheLife("days");
+  } else {
+    cacheLife({ stale: 300, revalidate: 600, expire: 86400 });
+  }
+
+  const monthEndDate = `${selectedMonthKst}-${String(getDaysInMonth(selectedYear, selectedMonth)).padStart(2, "0")}`;
+
+  const [monthMatches, nearestHintsByLeague] = await Promise.all([
+    getSportMonthMatches("lol", selectedMonthKst, todayMonthKst),
+    getSportNearestMatchHints("lol", monthEndDate),
+  ]);
+
+  return {
+    todayKst,
+    currentKstYear: currentKst.year,
+    currentKstMonth: currentKst.month,
+    selectedYear,
+    selectedMonth,
+    selectedMonthKst,
+    monthMatches,
+    nearestHintsByLeague,
+  };
+}
+
 async function LolMonthContent({
   searchParams,
 }: {
@@ -74,33 +114,20 @@ async function LolMonthContent({
     getSingleSearchParam(resolved.league),
   );
 
-  const now = new Date();
-  const todayKst = getKstDateString(now);
-  const todayMonthKst = getKstMonthString(now);
-  const currentKst = getKstYearMonth(now);
-
-  const selectedYear = requestedYear ?? currentKst.year;
-  const selectedMonth = requestedMonth ?? currentKst.month;
-  const selectedMonthKst = formatKstMonthString(selectedYear, selectedMonth);
-  const monthEndDate = `${selectedMonthKst}-${String(getDaysInMonth(selectedYear, selectedMonth)).padStart(2, "0")}`;
-
-  const [monthMatches, nearestHintsByLeague] = await Promise.all([
-    getSportMonthMatches("lol", selectedMonthKst, todayMonthKst),
-    getSportNearestMatchHints("lol", monthEndDate),
-  ]);
+  const payload = await getCachedLolMonthPayload(requestedYear, requestedMonth);
 
   return (
     <LolMonthView
-      key={selectedMonthKst}
-      initialMatches={monthMatches}
-      selectedYear={selectedYear}
-      selectedMonth={selectedMonth}
-      selectedMonthKst={selectedMonthKst}
-      currentKstYear={currentKst.year}
-      currentKstMonth={currentKst.month}
-      todayKst={todayKst}
+      key={payload.selectedMonthKst}
+      initialMatches={payload.monthMatches}
+      selectedYear={payload.selectedYear}
+      selectedMonth={payload.selectedMonth}
+      selectedMonthKst={payload.selectedMonthKst}
+      currentKstYear={payload.currentKstYear}
+      currentKstMonth={payload.currentKstMonth}
+      todayKst={payload.todayKst}
       initialSelectedLeague={selectedLeague}
-      nearestHintsByLeague={nearestHintsByLeague}
+      nearestHintsByLeague={payload.nearestHintsByLeague}
     />
   );
 }

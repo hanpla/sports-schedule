@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import { Suspense } from "react";
 import { FootballDayView } from "@/features/matches/components/football-day-view";
 import {
@@ -33,26 +34,30 @@ type FootballPageProps = {
   searchParams: Promise<FootballSearchParams>;
 };
 
-async function FootballDayContent({ searchParams }: FootballPageProps) {
-  const resolved = await searchParams;
+async function getCachedFootballMonthPayload(
+  requestedMonthsKey: string | undefined,
+) {
+  "use cache";
   const now = new Date();
   const todayKst = getKstDateString(now);
   const todayMonthKst = getKstMonthString(now);
 
-  const rawDate = getSingleSearchParam(resolved.date);
-  const selectedDate = rawDate && isValidDateString(rawDate) ? rawDate : todayKst;
-  const selectedLeague = parseLeagueFilterForSport(
-    "football",
-    getSingleSearchParam(resolved.league),
-  );
-  const selectedMonthKst = selectedDate.slice(0, 7);
-  const weekDates = getKstSundayWeekDates(selectedDate);
-  const loadedMonths = Array.from(
-    new Set([selectedMonthKst, ...weekDates.map((d) => d.slice(0, 7))]),
-  ).sort();
+  const loadedMonths = requestedMonthsKey
+    ? requestedMonthsKey.split(",")
+    : Array.from(
+        new Set([
+          todayMonthKst,
+          ...getKstSundayWeekDates(todayKst).map((d) => d.slice(0, 7)),
+        ]),
+      ).sort();
 
-  const lastLoadedMonth =
-    loadedMonths[loadedMonths.length - 1] ?? selectedMonthKst;
+  const lastLoadedMonth = loadedMonths[loadedMonths.length - 1] ?? todayMonthKst;
+  if (lastLoadedMonth < todayMonthKst) {
+    cacheLife("days");
+  } else {
+    cacheLife({ stale: 300, revalidate: 600, expire: 86400 });
+  }
+
   const lastLoadedYear = Number(lastLoadedMonth.slice(0, 4));
   const lastLoadedMonthNum = Number(lastLoadedMonth.slice(5, 7));
   const lastLoadedMonthEnd = `${lastLoadedMonth}-${String(getDaysInMonth(lastLoadedYear, lastLoadedMonthNum)).padStart(2, "0")}`;
@@ -65,17 +70,47 @@ async function FootballDayContent({ searchParams }: FootballPageProps) {
     ),
     getSportNearestMatchHints("football", lastLoadedMonthEnd),
   ]);
-  const initialMonthMatches = monthMatchGroups.flat();
+
+  return {
+    todayKst,
+    loadedMonths,
+    initialMonthMatches: monthMatchGroups.flat(),
+    nearestHintsByLeague,
+  };
+}
+
+async function FootballDayContent({ searchParams }: FootballPageProps) {
+  const resolved = await searchParams;
+  const rawDate = getSingleSearchParam(resolved.date);
+  const requestedDate =
+    rawDate && isValidDateString(rawDate) ? rawDate : undefined;
+  const selectedLeague = parseLeagueFilterForSport(
+    "football",
+    getSingleSearchParam(resolved.league),
+  );
+  const requestedMonthsKey = requestedDate
+    ? Array.from(
+        new Set([
+          requestedDate.slice(0, 7),
+          ...getKstSundayWeekDates(requestedDate).map((d) => d.slice(0, 7)),
+        ]),
+      )
+        .sort()
+        .join(",")
+    : undefined;
+
+  const payload = await getCachedFootballMonthPayload(requestedMonthsKey);
+  const selectedDate = requestedDate ?? payload.todayKst;
 
   return (
     <FootballDayView
-      key={loadedMonths.join(",")}
+      key={payload.loadedMonths.join(",")}
       initialSelectedDate={selectedDate}
       initialSelectedLeague={selectedLeague}
-      todayKst={todayKst}
-      loadedMonths={loadedMonths}
-      initialMonthMatches={initialMonthMatches}
-      nearestHintsByLeague={nearestHintsByLeague}
+      todayKst={payload.todayKst}
+      loadedMonths={payload.loadedMonths}
+      initialMonthMatches={payload.initialMonthMatches}
+      nearestHintsByLeague={payload.nearestHintsByLeague}
     />
   );
 }
