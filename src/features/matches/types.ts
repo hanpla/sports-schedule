@@ -51,3 +51,11 @@ export type NearestMatchHint = {
 };
 
 export type LeagueFilterValue = "all" | LeagueCode;
+
+export type HomeSectionDirection = "up" | "down";
+
+export type HomeSectionPreferences = {
+  version: 1;
+  order: Sport[];
+  hiddenSports: Sport[];
+};
