@@ -12,14 +12,20 @@ import { formatKoreanDateLabel } from "@/lib/date";
 import type { Sport } from "@/lib/db/schema";
 import { useHomeSectionPreferences } from "../hooks/use-home-section-preferences";
 import { useLivePolling } from "../hooks/use-live-polling";
-import type { MatchCardItem, NearestMatchHint } from "../types";
+import type {
+  FeaturedMatchItem,
+  MatchCardItem,
+  NearestMatchHint,
+} from "../types";
 import { HomeFavoriteTeamsSection } from "./home-favorite-teams-section";
+import { HomeFeaturedSection } from "./home-featured-section";
 import { HomeSectionSettingsSheet } from "./home-section-settings-sheet";
 import { HomeSportSection } from "./home-sport-section";
 import { MatchRow } from "./match-row";
 
 export type HomeWeekViewProps = {
   initialMatches: MatchCardItem[];
+  initialFeaturedMatches: FeaturedMatchItem[];
   weekDates: string[];
   todayKst: string;
   footballNextHint: NearestMatchHint | null;
@@ -29,6 +35,7 @@ export type HomeWeekViewProps = {
 /** Interactive weekly scoreboard dashboard with live polling and favorite teams overview. */
 export function HomeWeekView({
   initialMatches,
+  initialFeaturedMatches,
   weekDates,
   todayKst,
   footballNextHint,
@@ -36,9 +43,77 @@ export function HomeWeekView({
 }: HomeWeekViewProps) {
   const liveHeadingId = useId();
 
-  const { matches } = useLivePolling(initialMatches);
+  const { order, shouldShowFeatured, visibleSports, hiddenSportSet } =
+    useHomeSectionPreferences();
+
+  const pollingInputMatches = useMemo(() => {
+    if (initialFeaturedMatches.length === 0) {
+      return initialMatches;
+    }
+    const seenIds = new Set(initialMatches.map((match) => match.id));
+    const extraFeaturedMatches = initialFeaturedMatches.filter(
+      (match) => !seenIds.has(match.id),
+    );
+    return extraFeaturedMatches.length === 0
+      ? initialMatches
+      : [...initialMatches, ...extraFeaturedMatches];
+  }, [initialMatches, initialFeaturedMatches]);
+
+  const { matches: polledMatches } = useLivePolling(pollingInputMatches);
   const { teamKeySet, isHydrated } = useFavorites();
-  const { visibleSports, hiddenSportSet } = useHomeSectionPreferences();
+
+  const polledById = useMemo(
+    () => new Map(polledMatches.map((match) => [match.id, match])),
+    [polledMatches],
+  );
+
+  const matches = useMemo(
+    () => initialMatches.map((match) => polledById.get(match.id) ?? match),
+    [initialMatches, polledById],
+  );
+
+  const visibleFeaturedMatches = useMemo(() => {
+    if (!shouldShowFeatured || initialFeaturedMatches.length === 0) {
+      return [];
+    }
+
+    const sportOrderMap = new Map(order.map((sport, index) => [sport, index]));
+
+    return initialFeaturedMatches
+      .filter((match) => !hiddenSportSet.has(match.sport))
+      .map((match): FeaturedMatchItem => {
+        const polled = polledById.get(match.id);
+        if (!polled) {
+          return match;
+        }
+        return {
+          ...match,
+          homeScore: polled.homeScore,
+          awayScore: polled.awayScore,
+          status: polled.status,
+          statusDetail: polled.statusDetail,
+          updatedAtIso: polled.updatedAtIso,
+        };
+      })
+      .sort((a, b) => {
+        const orderDiff =
+          (sportOrderMap.get(a.sport) ?? 99) -
+          (sportOrderMap.get(b.sport) ?? 99);
+        if (orderDiff !== 0) {
+          return orderDiff;
+        }
+        if (a.featuredRank !== b.featuredRank) {
+          return a.featuredRank - b.featuredRank;
+        }
+        return a.startTimeIso.localeCompare(b.startTimeIso);
+      });
+  }, [
+    shouldShowFeatured,
+    initialFeaturedMatches,
+    order,
+    hiddenSportSet,
+    polledById,
+  ]);
 
   const shouldShowFavoriteTeams = isHydrated && teamKeySet.size > 0;
 
@@ -144,6 +219,11 @@ export function HomeWeekView({
             ))}
           </SurfacePanelList>
         </SurfacePanel>
+      ) : null}
+
+      {/* 1.5. AI Featured matches */}
+      {visibleFeaturedMatches.length > 0 ? (
+        <HomeFeaturedSection matches={visibleFeaturedMatches} />
       ) : null}
 
       {/* 2. Favorited teams combined schedule */}

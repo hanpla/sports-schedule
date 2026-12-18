@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { cacheLife } from "next/cache";
 import { HomeWeekView } from "@/features/matches/components/home-week-view";
 import {
+  getFeaturedMatches,
   getNearestMatchHint,
   getWeekMatches,
 } from "@/features/matches/queries";
@@ -17,8 +18,14 @@ async function HomeWeekContent() {
   const weekDates = getKstWeekDates(now);
   const lastWeekDate = weekDates[weekDates.length - 1] ?? todayKst;
 
-  const [initialMatches, footballNextHint, lolNextHint] = await Promise.all([
+  const [
+    initialMatches,
+    initialFeaturedMatches,
+    footballNextHint,
+    lolNextHint,
+  ] = await Promise.all([
     getWeekMatches(weekDates),
+    getFeaturedMatches(),
     getNearestMatchHint("football", lastWeekDate),
     getNearestMatchHint("lol", lastWeekDate),
   ]);
@@ -26,6 +33,7 @@ async function HomeWeekContent() {
   return (
     <HomeWeekView
       initialMatches={initialMatches}
+      initialFeaturedMatches={initialFeaturedMatches}
       weekDates={weekDates}
       todayKst={todayKst}
       footballNextHint={footballNextHint}
