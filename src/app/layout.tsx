@@ -1,9 +1,24 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Barlow_Condensed, JetBrains_Mono } from "next/font/google";
 import type { AppNavItem } from "@/components/layout/nav-types";
 import { AppShell } from "@/components/layout/app-shell";
 import { FavoritesManagerSheet } from "@/features/favorites/components/favorites-manager-sheet";
 import "./globals.css";
+
+const barlowCondensed = Barlow_Condensed({
+  weight: ["600", "700"],
+  variable: "--font-barlow-condensed",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  weight: ["500", "600"],
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"],
+  display: "swap",
+});
 
 const APP_NAV_ITEMS: readonly AppNavItem[] = [
   { href: "/", label: "홈" },
@@ -23,7 +38,10 @@ type RootLayoutProps = {
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="ko">
+    <html
+      lang="ko"
+      className={`${barlowCondensed.variable} ${jetbrainsMono.variable}`}
+    >
       <head>
         <link
           rel="preconnect"

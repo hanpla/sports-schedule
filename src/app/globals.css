@@ -2,6 +2,8 @@
 
 @theme inline {
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-barlow-condensed), "Pretendard Variable", Pretendard, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, "Pretendard Variable", Pretendard, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
@@ -9,6 +11,7 @@
   --color-surface-muted: var(--surface-muted);
   --color-border: var(--border);
   --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -25,36 +28,51 @@
   --color-favorite-surface: var(--favorite-surface);
   --color-favorite-border: var(--favorite-border);
   --color-football: var(--football);
+  --color-football-surface: var(--football-surface);
+  --color-football-border: var(--football-border);
   --color-lol: var(--lol);
+  --color-lol-surface: var(--lol-surface);
+  --color-lol-border: var(--lol-border);
+  --color-sunday: var(--sunday);
+  --color-saturday: var(--saturday);
+  --color-postponed: var(--postponed);
   --color-ring: var(--ring);
 }
 
 :root {
-  --background: #f5f5f3;
-  --foreground: #141413;
+  --background: #f7f6f2;
+  --foreground: #111214;
   --surface: #ffffff;
-  --surface-subtle: #f0f0ed;
-  --surface-muted: #e8e8e4;
-  --border: #e4e4df;
-  --border-subtle: #efefec;
-  --primary: #141413;
+  --surface-subtle: #f1efe9;
+  --surface-muted: #e6e3da;
+  --border: #dcd8ce;
+  --border-subtle: #ece9e1;
+  --border-strong: #181a1f;
+  --primary: #111214;
   --primary-foreground: #ffffff;
-  --secondary: #f0f0ed;
-  --secondary-foreground: #141413;
-  --muted: #f0f0ed;
-  --muted-foreground: #62625d;
-  --destructive: #dc2626;
+  --secondary: #f1efe9;
+  --secondary-foreground: #111214;
+  --muted: #f1efe9;
+  --muted-foreground: #595a5f;
+  --destructive: #c81e3a;
   --destructive-foreground: #ffffff;
-  --live: #be123c;
+  --live: #c81e3a;
   --live-foreground: #ffffff;
-  --live-surface: #fff1f2;
-  --live-border: #fecdd3;
-  --favorite: #d97706;
-  --favorite-surface: #fffbeb;
-  --favorite-border: #fde68a;
-  --football: #0f766e;
-  --lol: #1d4ed8;
-  --ring: #141413;
+  --live-surface: #fff2f4;
+  --live-border: #f2bfc8;
+  --favorite: #b45309;
+  --favorite-surface: #fef8ec;
+  --favorite-border: #eed29a;
+  --football: #0d6e5b;
+  --football-surface: #edf7f4;
+  --football-border: #b6ddd2;
+  --lol: #1e40af;
+  --lol-surface: #eef3fc;
+  --lol-border: #bfd2f5;
+  --sunday: #b91c1c;
+  --saturday: #1d4ed8;
+  --postponed: #92400e;
+  --ring: #111214;
 }
 
 @layer base {
@@ -201,9 +219,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow:
-    inset 0 0 0 2px color-mix(in srgb, var(--lol) 60%, transparent),
-    inset 0 0 16px color-mix(in srgb, var(--lol) 10%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--lol) 55%, transparent);
   pointer-events: none;
   opacity: 0;
   animation: match-card-highlight 1.6s ease-out forwards;
@@ -212,6 +228,20 @@
 @media (prefers-reduced-motion: reduce) {
   .match-card-arrived::after {
     animation-duration: 1.2s;
+  }
+}
+
+@media (forced-colors: active) {
+  [aria-current="page"] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    color: Highlight;
+  }
+
+  [data-slot="button"],
+  [data-slot="badge"] {
+    border: 1px solid CanvasText;
   }
 }
 

@@ -3,11 +3,11 @@ import type { ComponentProps, HTMLAttributes } from "react";
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-const surfacePanelVariants = cva("overflow-hidden rounded-lg border bg-surface", {
+const surfacePanelVariants = cva("overflow-hidden rounded-sm border bg-surface", {
   variants: {
     tone: {
       default: "border-border",
-      live: "border-live-border",
+      live: "border-live-border border-t-2 border-t-live",
     },
   },
   defaultVariants: {
@@ -20,8 +20,8 @@ const surfacePanelHeaderVariants = cva(
   {
     variants: {
       tone: {
-        default: "border-border-subtle bg-surface-subtle/60",
-        live: "border-live-border bg-live-surface/70",
+        default: "border-border-subtle bg-surface-subtle/65",
+        live: "border-live-border bg-live-surface/80",
       },
     },
     defaultVariants: {

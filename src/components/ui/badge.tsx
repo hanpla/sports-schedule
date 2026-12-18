@@ -4,7 +4,7 @@ import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 export const badgeVariants = cva(
-  "inline-flex w-fit shrink-0 items-center justify-center gap-1 rounded border font-semibold whitespace-nowrap transition-colors",
+  "inline-flex w-fit shrink-0 items-center justify-center gap-1 rounded-[3px] border font-semibold whitespace-nowrap transition-colors duration-150 ease-out",
   {
     variants: {
       variant: {
@@ -14,7 +14,7 @@ export const badgeVariants = cva(
         destructive:
           "border-transparent bg-destructive text-destructive-foreground",
         outline: "border-border bg-surface text-foreground",
-        live: "border-live-border bg-live-surface text-live",
+        live: "border-live-border bg-live-surface text-live font-bold tracking-wide",
       },
       size: {
         default: "px-1.5 py-0.5 text-[11px] leading-tight",

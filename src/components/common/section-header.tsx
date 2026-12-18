@@ -11,7 +11,7 @@ export function SectionHeaderMeta({
   return (
     <span
       className={cn(
-        "tabular-nums text-xs font-medium text-muted-foreground",
+        "font-mono tabular-nums text-[11px] font-medium text-muted-foreground",
         className,
       )}
       {...props}
@@ -50,7 +50,7 @@ export function SectionHeader({
         {leading}
         <h2
           id={id}
-          className="tabular-nums text-sm font-bold tracking-tight text-foreground sm:text-base"
+          className="tabular-nums text-[15px] font-bold tracking-tight text-foreground sm:text-base"
         >
           {title}
         </h2>

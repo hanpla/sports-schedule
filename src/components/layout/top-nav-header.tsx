@@ -18,15 +18,61 @@ export function TopNavHeader({ navItems, actions }: TopNavHeaderProps) {
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur-xs">
-      <div className="mx-auto flex h-14 w-full max-w-4xl items-center justify-between gap-3 px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-4 sm:gap-7">
+      <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-4 sm:gap-5">
           <Link
             href="/"
             prefetch={true}
-            className="shrink-0 rounded-sm text-[15px] font-bold tracking-tight text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="inline-flex shrink-0 items-center gap-2 rounded-sm text-[15px] font-extrabold tracking-tight text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            스포츠 일정
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 18 18"
+              fill="none"
+              aria-hidden="true"
+              className="shrink-0 text-foreground"
+            >
+              <rect
+                x="1.5"
+                y="2.5"
+                width="15"
+                height="13"
+                rx="1.5"
+                stroke="currentColor"
+                strokeWidth="1.6"
+              />
+              <line
+                x1="9"
+                y1="2.5"
+                x2="9"
+                y2="15.5"
+                stroke="currentColor"
+                strokeWidth="1.4"
+              />
+              <rect x="4" y="6" width="2.5" height="6" fill="currentColor" />
+              <rect
+                x="11.5"
+                y="6"
+                width="2.5"
+                height="2.5"
+                fill="var(--live)"
+              />
+              <rect
+                x="11.5"
+                y="10"
+                width="2.5"
+                height="2"
+                fill="currentColor"
+              />
+            </svg>
+            <span>스포츠 일정</span>
           </Link>
+
+          <span
+            aria-hidden="true"
+            className="hidden h-4 w-px bg-border sm:block"
+          />
 
           <nav
             aria-label="주 메뉴"
@@ -43,9 +89,9 @@ export function TopNavHeader({ navItems, actions }: TopNavHeaderProps) {
                       prefetch={true}
                       aria-current={isActive ? "page" : undefined}
                       className={cn(
-                        "relative inline-flex h-14 shrink-0 items-center px-2 text-sm whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-2.5",
+                        "relative inline-flex h-14 shrink-0 items-center px-2 text-sm whitespace-nowrap transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-2.5",
                         isActive
-                          ? "font-semibold text-foreground"
+                          ? "font-bold text-foreground"
                           : "font-medium text-muted-foreground hover:text-foreground",
                       )}
                     >
@@ -53,7 +99,7 @@ export function TopNavHeader({ navItems, actions }: TopNavHeaderProps) {
                       {isActive ? (
                         <span
                           aria-hidden="true"
-                          className="absolute inset-x-1.5 bottom-0 h-0.5 bg-foreground"
+                          className="absolute inset-x-1.5 bottom-0 h-[2px] bg-foreground forced-colors:bg-[Highlight]"
                         />
                       ) : null}
                     </Link>
