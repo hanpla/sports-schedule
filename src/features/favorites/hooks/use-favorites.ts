@@ -1,13 +1,12 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
+import { useIsHydrated } from "@/hooks/use-is-hydrated";
 import type { Sport } from "@/lib/db/schema";
 import {
   clearAllFavorites,
-  getFavoritesServerSnapshot,
-  getFavoritesSnapshot,
-  getFavoriteTeamKeySet,
-  getFavoriteTeamKeySetServerSnapshot,
+  getFavoritesStateServerSnapshot,
+  getFavoritesStateSnapshot,
   isFavoriteKeyActive,
   removeTeamFavorite,
   subscribeFavoriteKey,
@@ -16,30 +15,16 @@ import {
 } from "../store";
 import { getFavoritesCount, hasAnyFavorites, makeTeamKey } from "../utils";
 
-const subscribeHydrationNoop = (): (() => void) => () => {};
-const getHydratedClientSnapshot = (): boolean => true;
-const getHydratedServerSnapshot = (): boolean => false;
 const getIsFavoriteServerSnapshot = (): boolean => false;
 
 /** Subscribe to client localStorage favorites with hydration-safe SSR defaults. */
 export const useFavorites = () => {
-  const favorites = useSyncExternalStore(
+  const { favorites, teamKeySet } = useSyncExternalStore(
     subscribeFavorites,
-    getFavoritesSnapshot,
-    getFavoritesServerSnapshot,
+    getFavoritesStateSnapshot,
+    getFavoritesStateServerSnapshot,
   );
-
-  const teamKeySet = useSyncExternalStore(
-    subscribeFavorites,
-    getFavoriteTeamKeySet,
-    getFavoriteTeamKeySetServerSnapshot,
-  );
-
-  const isHydrated = useSyncExternalStore(
-    subscribeHydrationNoop,
-    getHydratedClientSnapshot,
-    getHydratedServerSnapshot,
-  );
+  const isHydrated = useIsHydrated();
 
   const hasFavorites = hasAnyFavorites(favorites);
   const totalCount = getFavoritesCount(favorites);

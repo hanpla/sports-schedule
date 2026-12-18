@@ -1,13 +1,12 @@
 "use client";
 
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
+import { useIsHydrated } from "@/hooks/use-is-hydrated";
 import type { Sport } from "@/lib/db/schema";
 import {
   DEFAULT_HOME_SECTION_PREFERENCES,
-  getHiddenSportSetServerSnapshot,
-  getHiddenSportSetSnapshot,
-  getHomeSectionPreferencesServerSnapshot,
-  getHomeSectionPreferencesSnapshot,
+  getHomeSectionServerSnapshot,
+  getHomeSectionSnapshot,
   moveHomeSport,
   resetHomeSectionPreferences,
   subscribeHomeSectionPreferences,
@@ -15,34 +14,14 @@ import {
   toggleHomeSportVisibility,
 } from "../store";
 
-const subscribeHydrationNoop = (): (() => void) => () => {};
-const getHydratedClientSnapshot = (): boolean => true;
-const getHydratedServerSnapshot = (): boolean => false;
-
 /** Subscribe to client localStorage home sport section preferences with hydration-safe SSR defaults. */
 export const useHomeSectionPreferences = () => {
-  const preferences = useSyncExternalStore(
+  const { preferences, hiddenSportSet, visibleSports } = useSyncExternalStore(
     subscribeHomeSectionPreferences,
-    getHomeSectionPreferencesSnapshot,
-    getHomeSectionPreferencesServerSnapshot,
+    getHomeSectionSnapshot,
+    getHomeSectionServerSnapshot,
   );
-
-  const hiddenSportSet = useSyncExternalStore(
-    subscribeHomeSectionPreferences,
-    getHiddenSportSetSnapshot,
-    getHiddenSportSetServerSnapshot,
-  );
-
-  const isHydrated = useSyncExternalStore(
-    subscribeHydrationNoop,
-    getHydratedClientSnapshot,
-    getHydratedServerSnapshot,
-  );
-
-  const visibleSports = useMemo(
-    () => preferences.order.filter((sport) => !hiddenSportSet.has(sport)),
-    [preferences.order, hiddenSportSet],
-  );
+  const isHydrated = useIsHydrated();
 
   const isSportVisible = useCallback(
     (sport: Sport): boolean => !hiddenSportSet.has(sport),
