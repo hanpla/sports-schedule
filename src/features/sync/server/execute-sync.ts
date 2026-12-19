@@ -109,7 +109,9 @@ export const executeSyncPipeline = async (
     }
   }
 
-  const revalidatedTags = revalidateChangedMatches(allChangedTargets);
+  const revalidatedTags = revalidateChangedMatches(allChangedTargets, {
+    shouldExpireImmediately: job === "sync-live",
+  });
   const durationMs = Date.now() - startedAt;
 
   return {

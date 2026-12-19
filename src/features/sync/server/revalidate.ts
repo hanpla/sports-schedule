@@ -5,9 +5,7 @@ import type { Sport } from "@/lib/db/schema";
 import type { ChangedMatchTarget } from "../types";
 
 /**
- * Computes deduplicated Next.js cache tags from changed match targets
- * and invalidates `"matches-live"` immediately (`{ expire: 0 }`) while marking
- * remaining tags stale-while-revalidate (`"max"`).
+ * Computes deduplicated Next.js cache tags from changed match targets.
  */
 export const computeRevalidationTags = (
   targets: ChangedMatchTarget[],
@@ -42,12 +40,21 @@ export const computeRevalidationTags = (
   return Array.from(tags);
 };
 
+/**
+ * Revalidates cache tags for changed match targets.
+ * Expires all tags immediately (`{ expire: 0 }`) when `shouldExpireImmediately` is true;
+ * otherwise expires `"matches-live"` immediately and marks remaining tags SWR (`"max"`).
+ */
 export const revalidateChangedMatches = (
   targets: ChangedMatchTarget[],
+  options?: { shouldExpireImmediately?: boolean },
 ): string[] => {
+  const shouldExpireImmediately = options?.shouldExpireImmediately ?? false;
   const tags = computeRevalidationTags(targets);
   for (const tag of tags) {
-    revalidateTag(tag, tag === "matches-live" ? { expire: 0 } : "max");
+    const profile =
+      shouldExpireImmediately || tag === "matches-live" ? { expire: 0 } : "max";
+    revalidateTag(tag, profile);
   }
   return tags;
 };
