@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { MatchStatus } from "@/lib/db/schema";
 import type { LiveMatchPatch, MatchCardItem } from "../types";
 import { LIVE_POST_KICKOFF_WINDOW_MS, LIVE_PRE_KICKOFF_WINDOW_MS, isMatchLiveOrImminent, mergeLivePatches } from "../utils";
@@ -54,6 +54,7 @@ export const useLivePolling = (
   const intervalMs = options?.intervalMs ?? DEFAULT_POLL_INTERVAL_MS;
   const extraTrackedMatches = options?.extraTrackedMatches;
   const [patchMap, setPatchMap] = useState<Record<string, LiveMatchPatch>>({});
+  const patchMapRef = useRef<Record<string, LiveMatchPatch>>({});
 
   const trackedById = useMemo(() => {
     const map = new Map<string, MatchCardItem>();
@@ -101,16 +102,19 @@ export const useLivePolling = (
           return;
         }
         if (isDisposed || controller.signal.aborted) return;
-        setPatchMap((prev) => {
-          let next: Record<string, LiveMatchPatch> | null = null;
-          for (const patch of patches) {
-            const base = trackedById.get(patch.id);
-            if (!base || !isPatchChanged(prev[patch.id] ?? base, patch)) continue;
-            next ??= { ...prev };
-            next[patch.id] = patch;
-          }
-          return next ?? prev;
-        });
+        const prev = patchMapRef.current;
+        let next: Record<string, LiveMatchPatch> | null = null;
+        for (const patch of patches) {
+          const base = trackedById.get(patch.id);
+          if (!base || !isPatchChanged(prev[patch.id] ?? base, patch)) continue;
+          next ??= { ...prev };
+          next[patch.id] = patch;
+        }
+        if (next) {
+          patchMapRef.current = next;
+          setPatchMap(next);
+          syncTimers(false);
+        }
       } catch (error: unknown) {
         const isAbort = controller.signal.aborted || (error instanceof DOMException && error.name === "AbortError");
         if (!isAbort) console.error("[useLivePolling] Failed to fetch live match updates:", error);
@@ -128,7 +132,7 @@ export const useLivePolling = (
       let nextWakeupDelayMs: number | null = null;
 
       for (const base of trackedById.values()) {
-        const patch = patchMap[base.id];
+        const patch = patchMapRef.current[base.id];
         const status = patch && isPatchFresh(base.updatedAtIso, patch.updatedAtIso) ? patch.status : base.status;
         if (isMatchLiveOrImminent({ status, startTimeIso: base.startTimeIso }, nowMs)) nextActive = true;
         if (status !== "SCHEDULED") continue;
@@ -156,7 +160,7 @@ export const useLivePolling = (
       return nextWakeupDelayMs !== null;
     };
 
-    const hasFutureWakeup = syncTimers(false);
+    const hasFutureWakeup = syncTimers(true);
     if (!isActive && !hasFutureWakeup) return;
 
     const handleVisibilityChange = () => {
@@ -173,7 +177,7 @@ export const useLivePolling = (
       activeController = null;
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [trackedById, patchMap, intervalMs]);
+  }, [trackedById, intervalMs]);
 
   return { matches, patchMap };
 };
