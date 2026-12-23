@@ -113,7 +113,52 @@ export const matches = pgTable(
   ],
 ).enableRLS();
 
+export const standings = pgTable(
+  "standings",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    leagueCode: text("league_code", { enum: LEAGUE_CODE_VALUES })
+      .notNull()
+      .references(() => leagues.code),
+    season: text("season").notNull(),
+    seasonStartDate: date("season_start_date", { mode: "string" }),
+    seasonEndDate: date("season_end_date", { mode: "string" }),
+    currentMatchday: integer("current_matchday"),
+    stage: text("stage").notNull(),
+    position: integer("position").notNull(),
+    teamId: text("team_id").notNull(),
+    teamName: text("team_name").notNull(),
+    teamLogo: text("team_logo"),
+    playedGames: integer("played_games").notNull(),
+    won: integer("won").notNull(),
+    draw: integer("draw").notNull(),
+    lost: integer("lost").notNull(),
+    points: integer("points").notNull(),
+    goalsFor: integer("goals_for").notNull(),
+    goalsAgainst: integer("goals_against").notNull(),
+    goalDifference: integer("goal_difference").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique("uq_standings_league_season_stage_team").on(
+      table.leagueCode,
+      table.season,
+      table.stage,
+      table.teamId,
+    ),
+    index("idx_standings_league_season_position").on(
+      table.leagueCode,
+      table.season,
+      table.position,
+    ),
+  ],
+).enableRLS();
+
 export type LeagueRow = typeof leagues.$inferSelect;
 export type NewLeagueRow = typeof leagues.$inferInsert;
 export type MatchRow = typeof matches.$inferSelect;
 export type NewMatchRow = typeof matches.$inferInsert;
+export type StandingRow = typeof standings.$inferSelect;
+export type NewStandingRow = typeof standings.$inferInsert;
