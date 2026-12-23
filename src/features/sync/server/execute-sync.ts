@@ -4,6 +4,7 @@ import type {
   AdapterFetchResult,
   ChangedMatchTarget,
   SportSyncReport,
+  StandingsSyncRunResult,
   SyncJobName,
   SyncRunResult,
 } from "../types";
@@ -67,6 +68,12 @@ const runSingleSportTask = async (
   }
 };
 
+export type ExecuteSyncOptions = {
+  onChangedTargets?: (
+    targets: ChangedMatchTarget[],
+  ) => Promise<StandingsSyncRunResult | null>;
+};
+
 /**
  * Executes sport-level sync tasks concurrently with `Promise.allSettled` fault isolation,
  * upserts changed rows, and invalidates affected Next.js cache tags.
@@ -74,6 +81,7 @@ const runSingleSportTask = async (
 export const executeSyncPipeline = async (
   job: SyncJobName,
   tasks: SportSyncTask[],
+  options?: ExecuteSyncOptions,
 ): Promise<SyncRunResult> => {
   const startedAt = Date.now();
   const settled = await Promise.allSettled(
@@ -109,9 +117,25 @@ export const executeSyncPipeline = async (
     }
   }
 
-  const revalidatedTags = revalidateChangedMatches(allChangedTargets, {
+  const matchRevalidatedTags = revalidateChangedMatches(allChangedTargets, {
     shouldExpireImmediately: job === "sync-live",
   });
+
+  let standingsSync: StandingsSyncRunResult | null = null;
+  if (options?.onChangedTargets && allChangedTargets.length > 0) {
+    try {
+      standingsSync = await options.onChangedTargets(allChangedTargets);
+    } catch (error: unknown) {
+      console.error("[sync] Follow-up standings sync failed:", error);
+      standingsSync = null;
+    }
+  }
+
+  const revalidatedTags = standingsSync
+    ? Array.from(
+        new Set([...matchRevalidatedTags, ...standingsSync.revalidatedTags]),
+      )
+    : matchRevalidatedTags;
   const durationMs = Date.now() - startedAt;
 
   return {
@@ -120,5 +144,6 @@ export const executeSyncPipeline = async (
     durationMs,
     reports,
     revalidatedTags,
+    ...(standingsSync ? { standingsSync } : {}),
   };
 };

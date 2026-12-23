@@ -11,6 +11,7 @@ import {
   fetchLolRunningMatches,
 } from "./adapters/pandascore-adapter";
 import { executeSyncPipeline } from "./execute-sync";
+import { runSyncStandings } from "./sync-standings";
 
 const SIX_HOURS_MS = 6 * 60 * 60 * 1_000;
 const FIVE_MINUTES_MS = 5 * 60 * 1_000;
@@ -72,17 +73,43 @@ export const runSyncLive = async (): Promise<SyncRunResult> => {
   const yesterdayKst = addDaysKst(todayKst, -1);
   const tomorrowKst = addDaysKst(todayKst, 1);
 
-  return executeSyncPipeline("sync-live", [
+  return executeSyncPipeline(
+    "sync-live",
+    [
+      {
+        sport: "football",
+        shouldSkip: !activeSports.has("football"),
+        fetchMatches: () =>
+          fetchFootballRangeMatches(yesterdayKst, tomorrowKst),
+      },
+      {
+        sport: "lol",
+        shouldSkip: !activeSports.has("lol"),
+        fetchMatches: () => fetchActiveLolMatches(now),
+      },
+    ],
     {
-      sport: "football",
-      shouldSkip: !activeSports.has("football"),
-      fetchMatches: () =>
-        fetchFootballRangeMatches(yesterdayKst, tomorrowKst),
+      onChangedTargets: async (targets) => {
+        const finishedFootballLeagues = Array.from(
+          new Set(
+            targets
+              .filter(
+                (target) =>
+                  target.sport === "football" && target.status === "FINISHED",
+              )
+              .map((target) => target.leagueCode),
+          ),
+        );
+
+        if (finishedFootballLeagues.length === 0) {
+          return null;
+        }
+
+        return runSyncStandings({
+          leagueCodes: finishedFootballLeagues,
+          shouldExpireImmediately: true,
+        });
+      },
     },
-    {
-      sport: "lol",
-      shouldSkip: !activeSports.has("lol"),
-      fetchMatches: () => fetchActiveLolMatches(now),
-    },
-  ]);
+  );
 };
