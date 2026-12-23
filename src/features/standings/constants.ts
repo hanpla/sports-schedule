@@ -48,7 +48,7 @@ export const STANDING_ZONE_RULES_BY_LEAGUE: Record<
   ],
   ucl: [
     { type: "ucl", label: "16강 직행", minPosition: 1, maxPosition: 8 },
-    { type: "playoff", label: "플레이오프", minPosition: 9, maxPosition: 24 },
+    { type: "europa", label: "플레이오프", minPosition: 9, maxPosition: 24 },
     { type: "relegation", label: "탈락", minPosition: 25, maxPosition: 36 },
   ],
 };
