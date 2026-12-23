@@ -5,17 +5,39 @@ import { verifyCronAuthorization } from "@/features/sync/server/cron-auth";
 import { runSyncLive } from "@/features/sync/server/sync-live";
 import { runSyncSchedule } from "@/features/sync/server/sync-schedule";
 import { runSyncSeason } from "@/features/sync/server/sync-season";
-import type { SyncRunResult } from "@/features/sync/types";
+import { runSyncStandings } from "@/features/sync/server/sync-standings";
+import type {
+  StandingsSyncRunResult,
+  SyncRunResult,
+} from "@/features/sync/types";
 
 export const maxDuration = 60;
 
-type CronJobResult = SyncRunResult | FeaturedCurationRunResult;
+type CronJobResult =
+  | SyncRunResult
+  | StandingsSyncRunResult
+  | FeaturedCurationRunResult;
 
 const CRON_JOB_RUNNERS: Record<string, () => Promise<CronJobResult>> = {
   "sync-live": runSyncLive,
   "sync-schedule": runSyncSchedule,
   "sync-season": runSyncSeason,
+  "sync-standings": () => runSyncStandings(),
   "sync-featured": runCurateFeatured,
+};
+
+const hasAnySuccessfulReport = (result: CronJobResult): boolean => {
+  switch (result.job) {
+    case "sync-live":
+      return result.reports.some((report) => report.ok && !report.isSkipped);
+    case "sync-standings":
+      return result.reports.some((report) => report.ok);
+    case "sync-featured":
+      return result.reports.some((report) => report.ok);
+    case "sync-schedule":
+    case "sync-season":
+      return result.reports.some((report) => report.ok);
+  }
 };
 
 export async function POST(
@@ -43,10 +65,7 @@ export async function POST(
 
   try {
     const result = await runJob();
-    const hasAnySuccess =
-      job === "sync-live"
-        ? result.reports.some((report) => report.ok && !report.isSkipped)
-        : result.reports.some((report) => report.ok);
+    const hasAnySuccess = hasAnySuccessfulReport(result);
     const status = result.ok || hasAnySuccess ? 200 : 500;
     return NextResponse.json(result, { status });
   } catch (error: unknown) {
