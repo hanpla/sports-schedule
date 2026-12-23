@@ -154,6 +154,8 @@ export const upsertMatchesResult = async (
         })
         .returning({
           sport: matches.sport,
+          leagueCode: matches.leagueCode,
+          status: matches.status,
           matchDateKst: matches.matchDateKst,
           matchMonthKst: matches.matchMonthKst,
           isFeatured: matches.isFeatured,
@@ -162,6 +164,8 @@ export const upsertMatchesResult = async (
       return returnedRows.map(
         (row): ChangedMatchTarget => ({
           sport: row.sport,
+          leagueCode: row.leagueCode,
+          status: row.status,
           matchDateKst: row.matchDateKst,
           matchMonthKst: row.matchMonthKst,
           isFeatured: row.isFeatured,

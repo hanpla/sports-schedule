@@ -39,9 +39,53 @@ export type AdapterFetchResult = {
 
 export type ChangedMatchTarget = {
   sport: Sport;
+  leagueCode: LeagueCode;
+  status: MatchStatus;
   matchDateKst: string;
   matchMonthKst: string;
   isFeatured: boolean;
+};
+
+export type NormalizedStandingInput = {
+  leagueCode: LeagueCode;
+  season: string;
+  seasonStartDate: string | null;
+  seasonEndDate: string | null;
+  currentMatchday: number | null;
+  stage: string;
+  position: number;
+  teamId: string;
+  teamName: string;
+  teamLogo: string | null;
+  playedGames: number;
+  won: number;
+  draw: number;
+  lost: number;
+  points: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  goalDifference: number;
+};
+
+export type StandingsFetchResult = {
+  standings: NormalizedStandingInput[];
+  leagueLogos: LeagueLogoUpdate[];
+};
+
+export type StandingsSyncReport = {
+  leagueCode: LeagueCode;
+  ok: boolean;
+  fetchedCount: number;
+  upsertedCount: number;
+  error?: string;
+};
+
+export type StandingsSyncRunResult = {
+  ok: boolean;
+  job: "sync-standings";
+  durationMs: number;
+  reports: StandingsSyncReport[];
+  revalidatedTags: string[];
 };
 
 export type SportSyncReport = {
@@ -62,4 +106,5 @@ export type SyncRunResult = {
   durationMs: number;
   reports: SportSyncReport[];
   revalidatedTags: string[];
+  standingsSync?: StandingsSyncRunResult | null;
 };

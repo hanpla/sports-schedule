@@ -4,22 +4,43 @@ import {
   getKstDateString,
   getKstMonthString,
   getKstYearMonth,
+  isValidDateString,
 } from "@/lib/date";
 import type { LeagueCode, MatchStatus } from "@/lib/db/schema";
 import { getServerEnv } from "@/lib/env";
 import type {
   AdapterFetchResult,
   NormalizedMatchInput,
+  NormalizedStandingInput,
+  StandingsFetchResult,
 } from "../../types";
 import { fetchJsonWithRetry, toLogoUpdates } from "../fetch-json";
 
 const FOOTBALL_API_BASE_URL = "https://api.football-data.org/v4";
 const FOOTBALL_COMPETITION_CODES = ["PL", "PD", "BL1", "CL"] as const;
+type FootballCompetitionCode = (typeof FOOTBALL_COMPETITION_CODES)[number];
+
+export const FOOTBALL_LEAGUE_CODES = [
+  "epl",
+  "laliga",
+  "bundesliga",
+  "ucl",
+] as const;
+
 const FOOTBALL_COMPETITION_CODE_MAP: Record<string, LeagueCode> = {
   PL: "epl",
   PD: "laliga",
   BL1: "bundesliga",
   CL: "ucl",
+};
+
+const FOOTBALL_LEAGUE_TO_COMPETITION_MAP: Partial<
+  Record<LeagueCode, FootballCompetitionCode>
+> = {
+  epl: "PL",
+  laliga: "PD",
+  bundesliga: "BL1",
+  ucl: "CL",
 };
 
 const footballTeamSchema = z.object({
@@ -82,6 +103,46 @@ const competitionMatchesResponseSchema = z.object({
 
 const rangeMatchesResponseSchema = z.object({
   matches: z.array(footballMatchSchema),
+});
+
+const standingTableRowSchema = z.object({
+  position: z.number(),
+  team: footballTeamSchema,
+  playedGames: z.number(),
+  won: z.number(),
+  draw: z.number(),
+  lost: z.number(),
+  points: z.number(),
+  goalsFor: z.number(),
+  goalsAgainst: z.number(),
+  goalDifference: z.number(),
+});
+
+const standingGroupSchema = z.object({
+  stage: z.string(),
+  type: z.string(),
+  group: z.string().nullable().optional(),
+  table: z.array(standingTableRowSchema),
+});
+
+const competitionStandingsResponseSchema = z.object({
+  competition: z
+    .object({
+      code: z.string().nullable().optional(),
+      emblem: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
+  season: z
+    .object({
+      id: z.number().nullable().optional(),
+      startDate: z.string().nullable().optional(),
+      endDate: z.string().nullable().optional(),
+      currentMatchday: z.number().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
+  standings: z.array(standingGroupSchema),
 });
 
 type FootballMatchPayload = z.infer<typeof footballMatchSchema>;
@@ -346,6 +407,83 @@ export const fetchFootballRangeMatches = async (
 
   return {
     matches,
+    leagueLogos: toLogoUpdates(logoMap),
+  };
+};
+
+const normalizeOptionalDateString = (
+  value: string | null | undefined,
+): string | null => {
+  const candidate = value?.trim().slice(0, 10);
+  return candidate && isValidDateString(candidate) ? candidate : null;
+};
+
+/**
+ * Fetches current season TOTAL standings for a single football league (PL, PD, BL1, or CL).
+ */
+export const fetchFootballLeagueStandings = async (
+  leagueCode: LeagueCode,
+): Promise<StandingsFetchResult> => {
+  const competitionCode = FOOTBALL_LEAGUE_TO_COMPETITION_MAP[leagueCode];
+  if (!competitionCode) {
+    throw new Error(
+      `Unsupported football league code for standings: ${leagueCode}`,
+    );
+  }
+
+  const raw = await fetchFootballJson(
+    `/competitions/${competitionCode}/standings`,
+  );
+  const parsed = competitionStandingsResponseSchema.parse(raw);
+
+  const logoMap = new Map<LeagueCode, string>();
+  collectLogoUpdate(logoMap, leagueCode, parsed.competition?.emblem);
+
+  const season = resolveSeasonLabel(parsed.season?.startDate, new Date());
+  const seasonStartDate = normalizeOptionalDateString(parsed.season?.startDate);
+  const seasonEndDate = normalizeOptionalDateString(parsed.season?.endDate);
+  const currentMatchday = parsed.season?.currentMatchday ?? null;
+
+  const standings: NormalizedStandingInput[] = [];
+
+  for (const entry of parsed.standings) {
+    if (entry.type !== "TOTAL") {
+      continue;
+    }
+
+    const stage = entry.stage.trim() || "REGULAR_SEASON";
+
+    for (const row of entry.table) {
+      const team = normalizeFootballTeam(row.team);
+      if (team.id === "tbd") {
+        continue;
+      }
+
+      standings.push({
+        leagueCode,
+        season,
+        seasonStartDate,
+        seasonEndDate,
+        currentMatchday,
+        stage,
+        position: row.position,
+        teamId: team.id,
+        teamName: team.name,
+        teamLogo: team.logo,
+        playedGames: row.playedGames,
+        won: row.won,
+        draw: row.draw,
+        lost: row.lost,
+        points: row.points,
+        goalsFor: row.goalsFor,
+        goalsAgainst: row.goalsAgainst,
+        goalDifference: row.goalDifference,
+      });
+    }
+  }
+
+  return {
+    standings,
     leagueLogos: toLogoUpdates(logoMap),
   };
 };

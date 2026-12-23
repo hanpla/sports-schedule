@@ -1,7 +1,7 @@
 import "server-only";
 import { revalidateTag } from "next/cache";
 import { getKstWeekDates } from "@/lib/date";
-import type { Sport } from "@/lib/db/schema";
+import type { LeagueCode, Sport } from "@/lib/db/schema";
 import type { ChangedMatchTarget } from "../types";
 
 /**
@@ -56,5 +56,32 @@ export const revalidateChangedMatches = (
       shouldExpireImmediately || tag === "matches-live" ? { expire: 0 } : "max";
     revalidateTag(tag, profile);
   }
+  return tags;
+};
+
+/**
+ * Revalidates cache tags for updated football league standings.
+ */
+export const revalidateFootballStandings = (
+  leagueCodes: readonly LeagueCode[],
+  options?: { shouldExpireImmediately?: boolean },
+): string[] => {
+  if (leagueCodes.length === 0) {
+    return [];
+  }
+
+  const shouldExpireImmediately = options?.shouldExpireImmediately ?? false;
+  const profile = shouldExpireImmediately ? { expire: 0 } : "max";
+  const tags = Array.from(
+    new Set([
+      "standings-football",
+      ...leagueCodes.map((leagueCode) => `standings-football-${leagueCode}`),
+    ]),
+  );
+
+  for (const tag of tags) {
+    revalidateTag(tag, profile);
+  }
+
   return tags;
 };
