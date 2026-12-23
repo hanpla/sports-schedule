@@ -177,27 +177,6 @@ export function FootballDayView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-2 border-b-2 border-border-strong pb-3.5">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span
-            className="h-5 w-[3px] shrink-0 self-center bg-football"
-            aria-hidden="true"
-          />
-          <h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
-            해외축구
-          </h1>
-          <span className="font-mono text-xs font-medium text-muted-foreground">
-            EPL · 라리가 · 분데스리가 · UCL
-          </span>
-        </div>
-
-        {liveCount > 0 ? (
-          <Badge variant="live" size="xs" className="font-mono tabular-nums">
-            LIVE {liveCount}
-          </Badge>
-        ) : null}
-      </div>
-
       <section
         aria-label="날짜 및 리그 필터"
         className="rounded-sm border border-border bg-surface"
@@ -229,6 +208,11 @@ export function FootballDayView({
           title={formatKoreanDateLabel(selectedDate)}
         >
           {isTodaySelected ? <Badge size="xs">오늘</Badge> : null}
+          {liveCount > 0 ? (
+            <Badge variant="live" size="xs" className="font-mono tabular-nums">
+              LIVE {liveCount}
+            </Badge>
+          ) : null}
           <SectionHeaderMeta>{dayMatches.length}경기</SectionHeaderMeta>
         </SectionHeader>
 

@@ -17,6 +17,7 @@ import {
   getKstSundayWeekDates,
   isValidDateString,
 } from "@/lib/date";
+import { FootballSectionHeader } from "./_components/football-section-header";
 import { FootballDaySkeleton } from "./loading";
 
 export const metadata: Metadata = {
@@ -103,15 +104,18 @@ async function FootballDayContent({ searchParams }: FootballPageProps) {
   const selectedDate = requestedDate ?? payload.todayKst;
 
   return (
-    <FootballDayView
-      key={payload.loadedMonths.join(",")}
-      initialSelectedDate={selectedDate}
-      initialSelectedLeague={selectedLeague}
-      todayKst={payload.todayKst}
-      loadedMonths={payload.loadedMonths}
-      initialMonthMatches={payload.initialMonthMatches}
-      nearestHintsByLeague={payload.nearestHintsByLeague}
-    />
+    <div className="space-y-6">
+      <FootballSectionHeader activeTab="schedule" />
+      <FootballDayView
+        key={payload.loadedMonths.join(",")}
+        initialSelectedDate={selectedDate}
+        initialSelectedLeague={selectedLeague}
+        todayKst={payload.todayKst}
+        loadedMonths={payload.loadedMonths}
+        initialMonthMatches={payload.initialMonthMatches}
+        nearestHintsByLeague={payload.nearestHintsByLeague}
+      />
+    </div>
   );
 }
 

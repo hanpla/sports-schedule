@@ -15,7 +15,7 @@ export function FootballDaySkeleton() {
       className="space-y-6"
     >
       {/* Editorial masthead skeleton */}
-      <div className="flex flex-wrap items-end justify-between gap-2 border-b-2 border-border-strong pb-3.5">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2.5 border-b-2 border-border-strong pb-3.5">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <div
             className="h-5 w-[3px] shrink-0 self-center bg-football"
@@ -24,6 +24,7 @@ export function FootballDaySkeleton() {
           <div className="h-7 w-24 animate-pulse rounded-[3px] bg-surface-muted motion-reduce:animate-none sm:h-8" />
           <div className="h-4 w-44 animate-pulse rounded-[3px] bg-surface-muted motion-reduce:animate-none" />
         </div>
+        <div className="h-7 w-28 animate-pulse rounded-sm bg-surface-muted motion-reduce:animate-none" />
       </div>
 
       {/* Unified 2-tier control panel */}
