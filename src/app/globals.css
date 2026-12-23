@@ -36,6 +36,11 @@
   --color-sunday: var(--sunday);
   --color-saturday: var(--saturday);
   --color-postponed: var(--postponed);
+  --color-zone-ucl: var(--zone-ucl);
+  --color-zone-europa: var(--zone-europa);
+  --color-zone-conference: var(--zone-conference);
+  --color-zone-playoff: var(--zone-playoff);
+  --color-zone-relegation: var(--zone-relegation);
   --color-ring: var(--ring);
 }
 
@@ -72,6 +77,11 @@
   --sunday: #b91c1c;
   --saturday: #1d4ed8;
   --postponed: #92400e;
+  --zone-ucl: #0d6e5b;
+  --zone-europa: #1d4ed8;
+  --zone-conference: #0369a1;
+  --zone-playoff: #b45309;
+  --zone-relegation: #c81e3a;
   --ring: #111214;
 }
 
