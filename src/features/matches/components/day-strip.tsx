@@ -89,8 +89,10 @@ export function DayStrip({
   const isTodaySelected = selectedDate === todayKst;
 
   const weekDates = getKstSundayWeekDates(selectedDate);
-  const prevWeekDate = addDaysKst(selectedDate, -7);
-  const nextWeekDate = addDaysKst(selectedDate, 7);
+  const weekStartDate = weekDates[0] ?? selectedDate;
+  const weekEndDate = weekDates[weekDates.length - 1] ?? selectedDate;
+  const prevWeekDate = addDaysKst(weekStartDate, -1);
+  const nextWeekDate = addDaysKst(weekEndDate, 1);
 
   return (
     <div className="p-3 sm:p-3.5">
@@ -151,7 +153,7 @@ export function DayStrip({
           selectedLeague={selectedLeague}
           canSelectDateLocally={canSelectDateLocally}
           onSelectDate={onSelectDate}
-          ariaLabel="이전 주로 이동"
+          ariaLabel="이전 주 토요일로 이동"
           className="inline-flex h-14 w-7 shrink-0 items-center justify-center rounded-sm border border-transparent text-muted-foreground transition-colors duration-150 ease-out hover:border-border hover:bg-surface-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring sm:w-8"
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
@@ -264,7 +266,7 @@ export function DayStrip({
           selectedLeague={selectedLeague}
           canSelectDateLocally={canSelectDateLocally}
           onSelectDate={onSelectDate}
-          ariaLabel="다음 주로 이동"
+          ariaLabel="다음 주 일요일로 이동"
           className="inline-flex h-14 w-7 shrink-0 items-center justify-center rounded-sm border border-transparent text-muted-foreground transition-colors duration-150 ease-out hover:border-border hover:bg-surface-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring sm:w-8"
         >
           <ChevronRight className="size-4" aria-hidden="true" />
